@@ -226,7 +226,14 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     const env = enviados('aviso_retirada');
     assert.equal(env.length, 2);
     assert.equal(env[0].body.template.components[0].parameters[4].text, 'Carlos Souza');
+    assert.equal(env[0].body.template.components[1].parameters[0].payload, `NAO_RECONHECE:${enc.id_encomenda}`);
     assert.equal((await api('POST', `/api/encomendas/${enc.id_encomenda}/retirada`, { token: porteiro, json: { retirado_por: 'X' } })).status, 409);
+  });
+
+  await t.test('"Não reconheço" na retirada vira alerta para a portaria', async () => {
+    await webhook(botao('5544988887777', `NAO_RECONHECE:${enc.id_encomenda}`));
+    const { rows } = await pool.query('SELECT alerta FROM encomendas WHERE id_encomenda = $1', [enc.id_encomenda]);
+    assert.equal(rows[0].alerta, 'NAO_RECONHECE');
   });
 
   await t.test('"SAIR" desliga os avisos e o morador não recebe mais', async () => {

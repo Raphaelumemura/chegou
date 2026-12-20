@@ -25,11 +25,11 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Conta WhatsApp "Chegou" (WABA 1577150278812143, que o Meta Business mostra como "conta de mensagens"; o usuário do sistema precisa de acesso a ela, não só à "conta do WhatsApp" 1083454214153296 do número), número (44) 99143-5168 (phone_number_id 1569474649575774),
   app "Chegou" no portfólio da K7 (verificado). Sem coexistência: o número é só da API.
 - Modelos (Utilidade, pt_BR): `encomenda_recebida` (cabeçalho com a foto, botão "Não é minha"),
-  `cadastro_morador` (botões "Ok, quero receber" / "Parar avisos"), `aviso_aguardando`, `aviso_retirada`.
+  `cadastro_morador` (botões "Ok, quero receber" / "Parar avisos"), `aviso_aguardando`, `aviso_retirada` (botão "Não reconheço").
 - **Lição da aprovação:** a Meta joga para Autenticação texto com "código" + número curto, e para Marketing
   texto com tom de lembrete/saudação. Por isso "Número da encomenda: ENC-4827" e textos que começam pela encomenda.
 - Período de validade dos modelos: desligado (padrão de 30 dias; ligado, o máximo é 12h).
-- Payload dos botões: `ACAO:id` (`OPTIN`, `OPTOUT`, `NAO_E_MINHA`). O webhook só aceita a ação se o telefone
+- Payload dos botões: `ACAO:id` (`OPTIN`, `OPTOUT`, `NAO_E_MINHA`, `NAO_RECONHECE`). O webhook só aceita a ação se o telefone
   que respondeu for o do morador / da unidade. "SAIR" ou "Parar avisos" em texto também desligam.
 - Respostas aos botões são texto livre (janela de 24h aberta pela resposta do morador, sem custo de modelo).
 

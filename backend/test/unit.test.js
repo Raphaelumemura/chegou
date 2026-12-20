@@ -62,6 +62,7 @@ test('assinatura do webhook', () => {
 test('ações das respostas do morador', () => {
   assert.deepEqual(extrairAcao({ type: 'button', button: { payload: 'OPTIN:5', text: 'Ok, quero receber' } }), { acao: 'OPTIN', id: 5 });
   assert.deepEqual(extrairAcao({ type: 'button', button: { payload: 'NAO_E_MINHA:9' } }), { acao: 'NAO_E_MINHA', id: 9 });
+  assert.deepEqual(extrairAcao({ type: 'button', button: { payload: 'NAO_RECONHECE:4' } }), { acao: 'NAO_RECONHECE', id: 4 });
   assert.deepEqual(extrairAcao({ type: 'text', text: { body: 'SAIR' } }), { acao: 'OPTOUT', id: null });
   assert.deepEqual(extrairAcao({ type: 'text', text: { body: 'Parar avisos' } }), { acao: 'OPTOUT', id: null });
   assert.equal(extrairAcao({ type: 'text', text: { body: 'obrigado, vou sair agora pra buscar' } }), null);

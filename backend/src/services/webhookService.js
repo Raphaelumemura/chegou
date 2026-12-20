@@ -13,6 +13,7 @@ const RESPOSTAS = {
   OPTIN: 'Pronto! Você vai receber por aqui os avisos de encomendas da portaria.',
   OPTOUT: 'Tudo certo. Você não vai mais receber os avisos de encomendas por aqui. Para voltar, fale com a administração do condomínio.',
   NAO_E_MINHA: 'Obrigado por avisar. A portaria vai conferir essa encomenda.',
+  NAO_RECONHECE: 'Obrigado por avisar. A portaria vai verificar essa retirada com urgência.',
 };
 
 /** Extrai a ação de uma mensagem recebida: botão de modelo, botão interativo ou texto "SAIR". */
@@ -22,7 +23,7 @@ function extrairAcao(msg) {
   else if (msg.type === 'interactive') payload = msg.interactive?.button_reply?.id || null;
   if (payload) {
     const [acao, id] = String(payload).split(':');
-    if (['OPTIN', 'OPTOUT', 'NAO_E_MINHA'].includes(acao) && /^\d+$/.test(id || '')) {
+    if (['OPTIN', 'OPTOUT', 'NAO_E_MINHA', 'NAO_RECONHECE'].includes(acao) && /^\d+$/.test(id || '')) {
       return { acao, id: Number(id) };
     }
   }
@@ -52,16 +53,16 @@ async function aplicarAcao(acao, from, variants) {
     await moradoresRepo.setOptin(id, tipo === 'OPTIN' ? 'ATIVO' : 'RECUSADO');
     return tipo;
   }
-  if (tipo === 'NAO_E_MINHA') {
+  if (tipo === 'NAO_E_MINHA' || tipo === 'NAO_RECONHECE') {
     const enc = await encomendasRepo.getByIdGlobal(id);
     if (!enc) return null;
     const moradores = await moradoresRepo.findByPhone(variants);
     const daUnidade = moradores.some((m) => m.id_condominio === enc.id_condominio
       && m.apartamento === enc.apartamento && (m.bloco || '') === (enc.bloco || ''));
     if (!daUnidade) return null;
-    await encomendasRepo.setAlerta(id, 'NAO_E_MINHA');
-    console.log('[ALERTA_PORTARIA]', enc.id_condominio, enc.numero, 'NAO_E_MINHA', from);
-    return 'NAO_E_MINHA';
+    await encomendasRepo.setAlerta(id, tipo);
+    console.log('[ALERTA_PORTARIA]', enc.id_condominio, enc.numero, tipo, from);
+    return tipo;
   }
   return null;
 }
@@ -73,7 +74,7 @@ async function processarMensagem(msg) {
   const morador = moradores[0];
   const acao = extrairAcao(msg);
   let idEncomenda = null;
-  if (acao?.acao === 'NAO_E_MINHA') idEncomenda = acao.id;
+  if (acao?.acao === 'NAO_E_MINHA' || acao?.acao === 'NAO_RECONHECE') idEncomenda = acao.id;
 
   await mensagensRepo.create({
     id_condominio: morador?.id_condominio,

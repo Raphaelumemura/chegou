@@ -70,6 +70,7 @@ function avisoAguardando({ condominio, encomenda }) {
 /**
  * aviso_retirada — confirmação de segurança da retirada.
  * {{1}} número · {{2}} condomínio · {{3}} apartamento · {{4}} retirada em · {{5}} retirado por
+ * Botão 0: "Não reconheço"
  */
 function avisoRetirada({ condominio, encomenda }) {
   return {
@@ -83,6 +84,7 @@ function avisoRetirada({ condominio, encomenda }) {
         dataHora(encomenda.retirada_em),
         encomenda.retirado_por || 'não informado',
       ),
+      quickReply(0, `NAO_RECONHECE:${encomenda.id_encomenda}`),
     ],
   };
 }
