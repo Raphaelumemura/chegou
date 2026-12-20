@@ -9,7 +9,7 @@ services → repositories, deploy por FTP no mesmo VPS.
 ```
 site/                     página pública (estática) de chegou.k7.app.br
 backend/src/
-  app.js, server.js       Express (porta 3020) + rotina de lembrete
+  app.js, server.js       Express (porta 3025) + rotina de lembrete
   db/migrate.js           npm run migrate (controla o que já rodou em schema_migrations)
   db/migrations/*.sql
   middlewares/authMiddleware.js   JWT; o condomínio (tenant) vem SEMPRE do token

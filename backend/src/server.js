@@ -2,7 +2,7 @@ require('dotenv').config();
 const { createApp } = require('./app');
 const { startLembreteWatcher } = require('./services/lembreteService');
 
-const PORT = process.env.PORT || 3020;
+const PORT = process.env.PORT || 3025;
 const app = createApp();
 
 const server = app.listen(PORT, () => {

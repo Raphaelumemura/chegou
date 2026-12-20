@@ -21,9 +21,9 @@ npm run migrate
 node scripts/criar-condominio.js "Condomínio Teste" "Raphael" voce@exemplo.com 'uma-senha-forte'
 pm2 start src/server.js --name chegou --cwd /home/ftpuser/chegou/backend
 pm2 save
-curl -s localhost:3020/api/health
+curl -s localhost:3025/api/health
 ```
-Confira antes se a porta **3020** está livre (`ss -ltnp | grep 3020`); o Encaixe usa 3010/3012.
+Confira antes se a porta **3025** está livre (`ss -ltnp | grep 3025`); o Encaixe usa 3010/3012 e o tradego-bot usa 3020.
 
 A cada deploy com mudança no backend: `npm ci --omit=dev && npm run migrate && pm2 restart chegou --update-env`.
 
@@ -37,7 +37,7 @@ server {
     client_max_body_size 8m;   # foto da encomenda
 
     location /api/ {
-        proxy_pass http://127.0.0.1:3020;
+        proxy_pass http://127.0.0.1:3025;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
