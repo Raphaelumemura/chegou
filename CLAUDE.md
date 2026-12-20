@@ -22,7 +22,7 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 ```
 
 ## WhatsApp (Meta Cloud API direta)
-- Conta WhatsApp "Chegou" (WABA 1577150278812143), número (44) 99143-5168 (phone_number_id 1569474649575774),
+- Conta WhatsApp "Chegou" (WABA 1577150278812143, que o Meta Business mostra como "conta de mensagens"; o usuário do sistema precisa de acesso a ela, não só à "conta do WhatsApp" 1083454214153296 do número), número (44) 99143-5168 (phone_number_id 1569474649575774),
   app "Chegou" no portfólio da K7 (verificado). Sem coexistência: o número é só da API.
 - Modelos (Utilidade, pt_BR): `encomenda_recebida` (cabeçalho com a foto, botão "Não é minha"),
   `cadastro_morador` (botões "Ok, quero receber" / "Parar avisos"), `aviso_aguardando`, `aviso_retirada`.

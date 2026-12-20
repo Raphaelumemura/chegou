@@ -140,7 +140,7 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     const env = enviados('cadastro_morador');
     assert.equal(env.length, 1);
     assert.equal(env[0].body.to, '5544991435168');
-    assert.equal(env[0].url, 'https://graph.facebook.com/v23.0/PHONE1/messages');
+    assert.equal(env[0].url, 'https://graph.facebook.com/v27.0/PHONE1/messages');
     const r2 = await api('POST', '/api/moradores', { token: admin, json: { nome: 'Beto', whatsapp: '44988887777', apartamento: '402', enviar_boas_vindas: false } });
     beto = r2.data.morador;
     assert.equal(enviados('cadastro_morador').length, 1);

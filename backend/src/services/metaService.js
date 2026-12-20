@@ -5,7 +5,7 @@ require('dotenv').config();
 
 function cfg() {
   return {
-    version: process.env.META_GRAPH_VERSION || 'v23.0',
+    version: process.env.META_GRAPH_VERSION || 'v27.0',
     token: process.env.META_ACCESS_TOKEN,
     phoneNumberId: process.env.META_PHONE_NUMBER_ID,
     wabaId: process.env.META_WABA_ID,
