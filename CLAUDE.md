@@ -8,6 +8,7 @@ services → repositories, deploy por FTP no mesmo VPS.
 ## Estrutura
 ```
 site/                     página pública (estática) de chegou.k7.app.br
+site/app/                 app da portaria em /app/ (JS puro, sem build): login, registrar com foto, aguardando e baixa por ENC-xxxx
 backend/src/
   app.js, server.js       Express (porta 3025) + rotina de lembrete
   db/migrate.js           npm run migrate (controla o que já rodou em schema_migrations)
@@ -50,5 +51,5 @@ DB_HOST=... DB_NAME=chegou_test DB_USER=... npm test   # teste de ponta a ponta 
 ```
 
 ## Falta
-- Leitura automática da etiqueta (OCR) e a tela do porteiro (celular) / painel do admin.
+- Leitura automática da etiqueta (OCR) e o painel do admin (moradores, lembrete) no /app.
 - Deploy: DNS, nginx, PM2 e ativação na Meta — passo a passo em `docs/infra/deploy.md`.

@@ -1,0 +1,13 @@
+{
+  "name": "Chegou · Portaria",
+  "short_name": "Chegou",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#FFF8F3",
+  "theme_color": "#16181D",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
