@@ -1,0 +1,49 @@
+const express = require('express');
+const multer = require('multer');
+const { authMiddleware, somenteAdmin } = require('../middlewares/authMiddleware');
+const auth = require('../controllers/authController');
+const condominio = require('../controllers/condominioController');
+const moradores = require('../controllers/moradoresController');
+const encomendas = require('../controllers/encomendasController');
+const webhook = require('../controllers/webhookController');
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024 }, // a Meta aceita imagem de até 5 MB; o resto é margem para recusar com mensagem clara
+  fileFilter: (req, file, cb) => cb(null, ['image/jpeg', 'image/png'].includes(file.mimetype)),
+});
+
+function fotoAteCincoMb(req, res, next) {
+  if (req.file && req.file.size > 5 * 1024 * 1024) {
+    return res.status(400).json({ ok: false, error: 'A foto passa de 5 MB. Tire com qualidade menor.' });
+  }
+  return next();
+}
+
+const router = express.Router();
+
+// Públicas
+router.get('/webhook/meta', webhook.verify);
+router.post('/webhook/meta', webhook.receive);
+router.post('/auth/login', auth.login);
+
+// Logadas (condomínio vem do token)
+router.use(authMiddleware);
+
+router.get('/condominio', condominio.get);
+router.put('/condominio', somenteAdmin, condominio.update);
+
+router.get('/moradores', moradores.list);
+router.post('/moradores', somenteAdmin, moradores.create);
+router.put('/moradores/:id', somenteAdmin, moradores.update);
+router.delete('/moradores/:id', somenteAdmin, moradores.remove);
+router.post('/moradores/:id/reenviar-cadastro', somenteAdmin, moradores.reenviarCadastro);
+
+router.get('/encomendas', encomendas.list);
+router.post('/encomendas', upload.single('foto'), fotoAteCincoMb, encomendas.create);
+router.post('/encomendas/retirada', encomendas.retirada);
+router.get('/encomendas/:id', encomendas.get);
+router.get('/encomendas/:id/foto', encomendas.foto);
+router.post('/encomendas/:id/retirada', encomendas.retirada);
+
+module.exports = router;

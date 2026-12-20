@@ -1,0 +1,69 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('crypto');
+const { canonicalPhone, phoneVariants, isValidBrMobile } = require('../src/utils/phoneBr');
+const { dataHora, unidade, primeiroNome, gerarNumeroEncomenda } = require('../src/utils/formatters');
+const templates = require('../src/services/templates');
+const { verifySignature } = require('../src/services/metaService');
+const { extrairAcao } = require('../src/services/webhookService');
+
+test('telefone: aceita formatos digitados e grava com o 9', () => {
+  assert.equal(canonicalPhone('(44) 99143-5168'), '5544991435168');
+  assert.equal(canonicalPhone('554491435168'), '5544991435168');
+  assert.deepEqual(phoneVariants('5544991435168').sort(), ['554491435168', '5544991435168']);
+  assert.equal(isValidBrMobile('44 99143-5168'), true);
+  assert.equal(isValidBrMobile('44 3025-1234'), false);
+});
+
+test('formatos: data em Brasília, unidade, primeiro nome e número ENC', () => {
+  assert.equal(dataHora('2026-12-20T17:32:00Z'), '20/12 às 14:32');
+  assert.equal(unidade({ apartamento: '402' }), '402');
+  assert.equal(unidade({ apartamento: '402', bloco: 'B' }), '402, bloco B');
+  assert.equal(primeiroNome('  Ana Paula Souza '), 'Ana');
+  assert.equal(gerarNumeroEncomenda(() => 0.0482), 'ENC-0482');
+  assert.match(gerarNumeroEncomenda(), /^ENC-\d{4}$/);
+});
+
+test('modelo encomenda_recebida: foto no cabeçalho, 6 variáveis na ordem aprovada e botão', () => {
+  const t = templates.encomendaRecebida({
+    morador: { nome: 'Ana Souza' },
+    condominio: { nome: 'Condomínio Jardim das Flores' },
+    encomenda: { id_encomenda: 7, apartamento: '402', remetente: 'Mercado Livre', recebida_em: '2026-12-20T17:32:00Z', numero: 'ENC-4827' },
+    mediaId: 'MEDIA1',
+  });
+  assert.equal(t.name, 'encomenda_recebida');
+  assert.equal(t.language, 'pt_BR');
+  assert.deepEqual(t.components[0], { type: 'header', parameters: [{ type: 'image', image: { id: 'MEDIA1' } }] });
+  assert.deepEqual(t.components[1].parameters.map((p) => p.text),
+    ['Ana', '402', 'Condomínio Jardim das Flores', 'Mercado Livre', '20/12 às 14:32', 'ENC-4827']);
+  assert.deepEqual(t.components[2], { type: 'button', sub_type: 'quick_reply', index: '0', parameters: [{ type: 'payload', payload: 'NAO_E_MINHA:7' }] });
+});
+
+test('modelos aviso_aguardando, aviso_retirada e cadastro_morador', () => {
+  const condominio = { nome: 'Jardim' };
+  const encomenda = { numero: 'ENC-1', apartamento: '12', bloco: 'A', recebida_em: '2026-12-20T12:00:00Z', retirada_em: '2026-12-21T22:05:00Z', retirado_por: 'Carlos' };
+  assert.deepEqual(templates.avisoAguardando({ condominio, encomenda }).components[0].parameters.map((p) => p.text),
+    ['ENC-1', 'Jardim', '12, bloco A', '20/12']);
+  assert.deepEqual(templates.avisoRetirada({ condominio, encomenda }).components[0].parameters.map((p) => p.text),
+    ['ENC-1', 'Jardim', '12, bloco A', '21/12 às 19:05', 'Carlos']);
+  const c = templates.cadastroMorador({ condominio, morador: { id_morador: 3, nome: 'Bia', apartamento: '12' } });
+  assert.deepEqual(c.components.slice(1).map((b) => b.parameters[0].payload), ['OPTIN:3', 'OPTOUT:3']);
+});
+
+test('assinatura do webhook', () => {
+  const body = Buffer.from('{"a":1}');
+  const sig = `sha256=${crypto.createHmac('sha256', 'segredo').update(body).digest('hex')}`;
+  assert.equal(verifySignature(body, sig, 'segredo'), true);
+  assert.equal(verifySignature(body, sig, 'outro'), false);
+  assert.equal(verifySignature(body, 'sha256=abc', 'segredo'), false);
+  assert.equal(verifySignature(body, undefined, 'segredo'), false);
+});
+
+test('ações das respostas do morador', () => {
+  assert.deepEqual(extrairAcao({ type: 'button', button: { payload: 'OPTIN:5', text: 'Ok, quero receber' } }), { acao: 'OPTIN', id: 5 });
+  assert.deepEqual(extrairAcao({ type: 'button', button: { payload: 'NAO_E_MINHA:9' } }), { acao: 'NAO_E_MINHA', id: 9 });
+  assert.deepEqual(extrairAcao({ type: 'text', text: { body: 'SAIR' } }), { acao: 'OPTOUT', id: null });
+  assert.deepEqual(extrairAcao({ type: 'text', text: { body: 'Parar avisos' } }), { acao: 'OPTOUT', id: null });
+  assert.equal(extrairAcao({ type: 'text', text: { body: 'obrigado, vou sair agora pra buscar' } }), null);
+  assert.equal(extrairAcao({ type: 'button', button: { payload: 'DROP:1' } }), null);
+});

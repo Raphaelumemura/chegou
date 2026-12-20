@@ -1,0 +1,54 @@
+# Chegou
+
+Porteiro fotografa a encomenda, o Chegou grava e avisa o morador no WhatsApp com a foto e o número
+da encomenda (ENC-4827). Na retirada, a portaria confere o número e o morador recebe a confirmação.
+Mesmo padrão do projeto irmão Encaixe (`../encaixe`): Node/Express + PostgreSQL, routes → controllers →
+services → repositories, deploy por FTP no mesmo VPS.
+
+## Estrutura
+```
+site/                     página pública (estática) de chegou.k7.app.br
+backend/src/
+  app.js, server.js       Express (porta 3020) + rotina de lembrete
+  db/migrate.js           npm run migrate (controla o que já rodou em schema_migrations)
+  db/migrations/*.sql
+  middlewares/authMiddleware.js   JWT; o condomínio (tenant) vem SEMPRE do token
+  services/metaService.js         Graph API: sendTemplate, sendText, uploadMedia, verifySignature
+  services/templates.js           os 4 modelos aprovados e a ordem das variáveis
+  services/notificacaoService.js  envia e registra em `mensagens`
+  services/webhookService.js      status (ENVIADA/ENTREGUE/LIDA/FALHOU) e botões dos moradores
+  services/lembreteService.js     aviso_aguardando por condomínio
+backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
+```
+
+## WhatsApp (Meta Cloud API direta)
+- Conta WhatsApp "Chegou" (WABA 1577150278812143), número (44) 99143-5168 (phone_number_id 1569474649575774),
+  app "Chegou" no portfólio da K7 (verificado). Sem coexistência: o número é só da API.
+- Modelos (Utilidade, pt_BR): `encomenda_recebida` (cabeçalho com a foto, botão "Não é minha"),
+  `cadastro_morador` (botões "Ok, quero receber" / "Parar avisos"), `aviso_aguardando`, `aviso_retirada`.
+- **Lição da aprovação:** a Meta joga para Autenticação texto com "código" + número curto, e para Marketing
+  texto com tom de lembrete/saudação. Por isso "Número da encomenda: ENC-4827" e textos que começam pela encomenda.
+- Período de validade dos modelos: desligado (padrão de 30 dias; ligado, o máximo é 12h).
+- Payload dos botões: `ACAO:id` (`OPTIN`, `OPTOUT`, `NAO_E_MINHA`). O webhook só aceita a ação se o telefone
+  que respondeu for o do morador / da unidade. "SAIR" ou "Parar avisos" em texto também desligam.
+- Respostas aos botões são texto livre (janela de 24h aberta pela resposta do morador, sem custo de modelo).
+
+## Regras
+- Multi-tenant: toda query filtra `id_condominio`, que vem do JWT (nunca de cabeçalho ou corpo).
+- Morador com `optin_status = 'RECUSADO'` não recebe nada. `PENDENTE` recebe (o condomínio cadastrou).
+- Encomenda sem morador vinculado avisa todos os moradores ativos da unidade (apartamento + bloco).
+- Número ENC-xxxx é único só entre as encomendas `AGUARDANDO` do condomínio.
+- Lembrete: `condominios.lembrete_horas` (padrão 24) e `lembrete_max` (padrão 1, 0 desliga), configurados pelo admin.
+- Logs com prefixo `[META_*]`, `[LEMBRETE]`, `[API_ERROR]`.
+
+## Comandos
+```bash
+cd backend && npm install
+npm run dev
+npm run migrate
+DB_HOST=... DB_NAME=chegou_test DB_USER=... npm test   # teste de ponta a ponta usa Postgres de verdade e Meta simulada
+```
+
+## Falta
+- Leitura automática da etiqueta (OCR) e a tela do porteiro (celular) / painel do admin.
+- Deploy: DNS, nginx, PM2 e ativação na Meta — passo a passo em `docs/infra/deploy.md`.

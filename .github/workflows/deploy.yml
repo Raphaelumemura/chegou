@@ -1,0 +1,83 @@
+name: Deploy MAIN
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  ftp-deploy:
+    name: Testes e deploy via FTP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: chegou_test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalando dependências
+        working-directory: backend
+        run: npm ci
+
+      - name: Testes
+        working-directory: backend
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: chegou_test
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+        run: npm test
+
+      - name: Montando pacote de deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/chegou-deploy
+          mkdir -p /tmp/chegou-deploy/site /tmp/chegou-deploy/backend
+          cp -R site/. /tmp/chegou-deploy/site/
+          rsync -a backend/ /tmp/chegou-deploy/backend/ \
+            --exclude node_modules --exclude test --exclude uploads \
+            --exclude .env --exclude .env.example --exclude '*.log'
+
+      - name: Deploy via FTP
+        env:
+          FTP_HOST: 191.252.196.127
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: chegou
+        shell: bash
+        run: |
+          set -euo pipefail
+          for var in FTP_USERNAME FTP_PASSWORD; do
+            if [ -z "${!var:-}" ]; then
+              echo "::error::$var não foi configurado nos secrets do GitHub."
+              exit 1
+            fi
+          done
+          cd /tmp/chegou-deploy
+          find . -type f | sort | while IFS= read -r file; do
+            remote="${file#./}"
+            echo "Enviando $remote"
+            curl --fail --show-error \
+              --retry 4 --retry-delay 5 \
+              --connect-timeout 30 --max-time 240 \
+              --ftp-create-dirs \
+              --user "$FTP_USERNAME:$FTP_PASSWORD" \
+              -T "$file" \
+              "ftp://$FTP_HOST/$FTP_DIR/$remote"
+          done
