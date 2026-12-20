@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chegou · Avisos de encomendas para condomínios</title>
 <meta name="description" content="Chegou: a portaria fotografa a encomenda e o morador recebe na hora um aviso no WhatsApp com a foto e o número da encomenda.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F26B1D'/%3E%3Cpath d='M18 33l9 9 19-20' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
   :root { --brand:#F26B1D; --ink:#16181D; --muted:#5B6170; --bg:#FFF8F3; --line:#EFE3D8; }
   * { box-sizing:border-box; }
@@ -15,7 +17,7 @@
   header { padding:20px 0; border-bottom:1px solid var(--line); }
   header .wrap { display:flex; align-items:center; justify-content:space-between; }
   .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; text-decoration:none; color:var(--ink); }
-  .logo span.mark { width:34px; height:34px; border-radius:9px; background:var(--brand); display:grid; place-items:center; }
+  .logo img { display:block; height:34px; width:auto; }
   .hero { background:var(--bg); padding:72px 0 64px; }
   .hero h1 { font-size:clamp(32px,5vw,48px); line-height:1.1; margin:0 0 16px; letter-spacing:-0.02em; }
   .hero p { font-size:19px; color:var(--muted); max-width:620px; margin:0 0 28px; }
@@ -36,7 +38,7 @@
 <body>
 <header>
   <div class="wrap">
-    <a class="logo" href="/"><span class="mark"><svg width="20" height="20" viewBox="0 0 64 64"><path d="M14 33l12 12 24-26" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Chegou</a>
+    <a class="logo" href="/"><img src="/img/chegou-logo.svg" alt="Chegou" height="34"></a>
     <a href="mailto:contato@k7.app.br">contato@k7.app.br</a>
   </div>
 </header>
