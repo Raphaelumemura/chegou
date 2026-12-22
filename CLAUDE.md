@@ -18,6 +18,7 @@ backend/src/
   services/templates.js           os 4 modelos aprovados e a ordem das variáveis
   services/notificacaoService.js  envia e registra em `mensagens`
   services/webhookService.js      status (ENVIADA/ENTREGUE/LIDA/FALHOU) e botões dos moradores
+  services/etiquetaService.js     lê a etiqueta na foto (Claude, API da Anthropic); utils/casarMorador.js acha a unidade no cadastro
   services/lembreteService.js     aviso_aguardando por condomínio
 backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 ```
@@ -43,7 +44,9 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Foto pelo celular, registro no computador: o celular manda para `fotos_pendentes` (`POST /api/fotos`) e o computador busca a fila a cada 4s;
   `POST /api/encomendas` aceita `foto` (arquivo) ou `id_foto` (da fila). A fila é do condomínio, e cada foto vira uma encomenda só.
 - Alerta do morador fica aberto até a portaria marcar como resolvido (`alerta_resolvido_em`); uma nova resposta reabre.
-- Logs com prefixo `[META_*]`, `[LEMBRETE]`, `[API_ERROR]`.
+- Leitura da etiqueta: `POST /api/etiquetas/ler` só sugere; o porteiro confere e pode mudar tudo, e o que ele digitou nunca é trocado.
+  Sem `ANTHROPIC_API_KEY`, ou se falhar, o registro segue à mão. Os nomes dos moradores não vão para a API. Modelo em `LEITURA_MODELO`.
+- Logs com prefixo `[LEITURA*]`, `[META_*]`, `[LEMBRETE]`, `[API_ERROR]`.
 
 ## Comandos
 ```bash
@@ -54,5 +57,5 @@ DB_HOST=... DB_NAME=chegou_test DB_USER=... npm test   # teste de ponta a ponta 
 ```
 
 ## Falta
-- Leitura automática da etiqueta (OCR) e o painel do admin (moradores, lembrete) no /app.
+- Painel do admin (moradores, lembrete) no /app.
 - Deploy: DNS, nginx, PM2 e ativação na Meta — passo a passo em `docs/infra/deploy.md`.

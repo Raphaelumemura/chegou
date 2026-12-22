@@ -6,6 +6,7 @@ const condominio = require('../controllers/condominioController');
 const moradores = require('../controllers/moradoresController');
 const encomendas = require('../controllers/encomendasController');
 const fotos = require('../controllers/fotosController');
+const etiquetas = require('../controllers/etiquetasController');
 const webhook = require('../controllers/webhookController');
 
 const upload = multer({
@@ -54,5 +55,8 @@ router.get('/fotos', fotos.list);
 router.post('/fotos', upload.single('foto'), fotoAteCincoMb, fotos.create);
 router.get('/fotos/:id/imagem', fotos.imagem);
 router.delete('/fotos/:id', fotos.remove);
+
+// Leitura automática da etiqueta
+router.post('/etiquetas/ler', upload.single('foto'), fotoAteCincoMb, etiquetas.ler);
 
 module.exports = router;

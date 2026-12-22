@@ -1,11 +1,14 @@
 // Celular como câmera do computador: a foto entra na fila do condomínio e o registro é feito na outra tela.
 const fotosRepo = require('../repositories/fotosRepository');
 const fotoService = require('../services/fotoService');
+const etiquetaService = require('../services/etiquetaService');
 
 async function create(req, res) {
   if (!req.file) return res.status(400).json({ ok: false, error: 'Envie a foto da encomenda (JPG ou PNG).' });
   const foto_path = await fotoService.salvarFoto(req.idCondominio, req.file);
   const foto = await fotosRepo.create(req.idCondominio, { id_usuario: req.user.id_usuario, foto_path });
+  // Já deixa a etiqueta lida (fica em memória): quando o computador abrir a foto, os campos vêm na hora.
+  etiquetaService.lerEtiqueta(req.idCondominio, req.file.buffer);
   return res.status(201).json({ ok: true, foto });
 }
 

@@ -47,13 +47,13 @@ async function getAguardandoByNumero(idCondominio, numero, db = pool) {
 async function create(idCondominio, data, db = pool) {
   const { rows } = await db.query(
     `INSERT INTO encomendas (id_condominio, id_morador, numero, bloco, apartamento, destinatario,
-                             remetente, transportadora, foto_path, id_usuario_recebeu)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                             remetente, transportadora, foto_path, id_usuario_recebeu, codigo_rastreio)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      RETURNING *`,
     [
       idCondominio, data.id_morador || null, data.numero, data.bloco || null, data.apartamento,
       data.destinatario || null, data.remetente || null, data.transportadora || null,
-      data.foto_path || null, data.id_usuario_recebeu || null,
+      data.foto_path || null, data.id_usuario_recebeu || null, data.codigo_rastreio || null,
     ],
   );
   return rows[0];
