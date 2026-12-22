@@ -57,6 +57,28 @@ a.link { text-decoration: none; }
 .login-logo { display: block; height: 44px; width: auto; margin: 0 auto 10px; }
 .login-sub { text-align: center; color: var(--muted); margin: 0 0 22px; font-size: 15px; }
 
+/* Aplicativo no celular: avisos no alto e instalação */
+.faixa {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
+  background: #FFF4E5; border-bottom: 1px solid #F7D7A8; font-size: 15px; font-weight: 600;
+}
+.faixa .btn { flex: none; padding: 9px 14px; font-size: 15px; }
+.faixa-erro { background: var(--erro); border-color: var(--erro); color: #fff; }
+.link.centro { display: block; margin: 14px auto 0; }
+.instalar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; padding: 14px;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--raio);
+}
+.instalar p { flex: 1; min-width: 0; margin: 0; font-size: 15px; }
+.instalar-botoes { display: flex; gap: 10px; width: 100%; }
+.instalar-botoes .btn { flex: 1; padding: 11px 14px; }
+.passos h3 { margin: 0 0 6px; font-size: 17px; }
+.passos ol { margin: 0 0 16px; padding-left: 22px; }
+.passos li { margin-bottom: 10px; }
+.passos svg { vertical-align: -4px; color: #0A7AFF; }
+.passos-nota { margin: 0 0 16px; padding: 10px 12px; background: var(--bg); border-radius: 10px; font-size: 15px; }
+
 /* Topo */
 .topo {
   position: sticky; top: 0; z-index: 5;

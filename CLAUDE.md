@@ -10,6 +10,7 @@ services → repositories, deploy por FTP no mesmo VPS.
 site/                     página pública (estática) de chegou.k7.app.br
 site/app/                 app da portaria em /app/ (JS puro, sem build): login, registrar com foto, aguardando, baixa por ENC-xxxx, minhas entregas e alertas
 site/app/comum.js         sessão, API, fotos e cartão de alerta: usado por /app/ e /admin/ (mudou? suba o ?v= nos dois index.html)
+site/app/pwa.js, sw.js   app instalável (PWA): convite e passo a passo (/app/#instalar), aviso de versão nova, abrir sem internet
 site/admin/               administração do condomínio em /admin/: moradores (com CSV), porteiros, encomendas, relatório de entregas, alertas e ajustes
 backend/src/
   app.js, server.js       Express (porta 3025) + rotina de lembrete
@@ -55,6 +56,9 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Alerta do morador fica aberto até a portaria marcar como resolvido (`alerta_resolvido_em`); uma nova resposta reabre.
 - Leitura da etiqueta: `POST /api/etiquetas/ler` só sugere; o porteiro confere e pode mudar tudo, e o que ele digitou nunca é trocado.
   Sem `ANTHROPIC_API_KEY`, ou se falhar, o registro segue à mão. Os nomes dos moradores não vão para a API. Modelo em `LEITURA_MODELO`.
+- PWA: o `sw.js` guarda só a casca do /app/ (o que o index.html referencia) e nunca `/api/`. Internet sempre primeiro; a cópia só entra
+  se ela falhar ou passar de 3 s. Mudou CSS ou JS? Suba o `?v=`: é por ele que o app já aberto mostra "Tem uma versão nova". O app nunca
+  recarrega sozinho (perderia a foto). O escopo do manifesto é `/`, para o /admin/ abrir dentro do app.
 - Sessão: cada chamada confere no banco se o usuário e o condomínio estão ativos; trocar a senha derruba as sessões abertas.
 - O admin cadastra e altera só porteiros do próprio condomínio (`/api/porteiros`); administradores são criados por `scripts/criar-condominio.js`.
 - Recusa vale para o número: recadastrar, importar ou trocar para um número `RECUSADO` no condomínio mantém `RECUSADO`. Só volta pelo
