@@ -58,7 +58,7 @@
       else a.removeAttribute('aria-current');
       $(`aba-${a.dataset.aba}`).hidden = a.dataset.aba !== aba;
     });
-    if (aba === 'portaria') carregarEncomendas();
+    if (aba === 'portaria') { limparRetirada(); carregarEncomendas(); }
     if (aba === 'alertas') carregarAlertas();
     if (aba === 'registrar') { carregarFila(); carregarMoradores(); }
   }
@@ -72,8 +72,7 @@
     limparFormulario();
     $('resultado').hidden = true;
     $('form-encomenda').hidden = false;
-    $('form-retirada').reset();
-    $('retirada-ok').hidden = true;
+    limparRetirada();
     for (const id of ['lista', 'lista-alertas', 'fila-lista']) $(id).replaceChildren();
     iniciar();
     if (msg) mostrarErro($('login-erro'), msg);
@@ -529,16 +528,21 @@
       el('div', { class: 'item-meta', text: `Chegou ${quando(e.recebida_em)}` }),
       e.alerta === 'NAO_E_MINHA' && !e.alerta_resolvido_em ? el('span', { class: 'alerta', text: 'Morador avisou: não é minha' }) : null,
     );
-    const btn = el('button', { type: 'button', class: 'btn btn-sec', text: 'Entregar', onclick: () => prepararRetirada(e) });
+    const btn = el('button', { type: 'button', class: 'btn btn-sec', text: 'Entregar', onclick: prepararRetirada });
     return el('li', { class: 'item' }, fotoBtn, info, btn);
   }
 
-  function prepararRetirada(e) {
-    $('retirada-numero').value = e.numero.replace(/^ENC-/, '');
+  function limparRetirada() {
+    $('form-retirada').reset();
     mostrarErro($('retirada-erro'), '');
     $('retirada-ok').hidden = true;
+  }
+
+  /** O número nunca vem preenchido: quem informa é o morador, e é isso que confirma a entrega. */
+  function prepararRetirada() {
+    limparRetirada();
     $('form-retirada').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('retirada-quem').focus({ preventScroll: true });
+    $('retirada-numero').focus({ preventScroll: true });
   }
 
   $('busca').addEventListener('input', renderLista);

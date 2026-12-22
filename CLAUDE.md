@@ -42,6 +42,7 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Multi-tenant: toda query filtra `id_condominio`, que vem do JWT (nunca de cabeçalho ou corpo).
 - Morador com `optin_status = 'RECUSADO'` não recebe nada. `PENDENTE` recebe (o condomínio cadastrou).
 - Encomenda sem morador vinculado avisa todos os moradores ativos da unidade (apartamento + bloco).
+- Na retirada, o campo do número abre sempre vazio (inclusive pelo "Entregar" da lista): quem informa o número é o morador.
 - Número ENC-xxxx é único só entre as encomendas `AGUARDANDO` do condomínio.
 - Lembrete: `condominios.lembrete_horas` (padrão 24) e `lembrete_max` (padrão 1, 0 desliga), configurados pelo admin.
 - Foto pelo celular, registro no computador: o celular manda para `fotos_pendentes` (`POST /api/fotos`) e o computador busca a fila a cada 4s;
