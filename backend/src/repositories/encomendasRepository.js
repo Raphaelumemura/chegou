@@ -1,6 +1,7 @@
 const pool = require('../db/pool');
 
-async function list(idCondominio, { status, apartamento, busca, limit = 100, offset = 0 } = {}, db = pool) {
+/** comNumero: a busca também acha pelo número da encomenda (só para o admin; o porteiro não pode descobri-lo). */
+async function list(idCondominio, { status, apartamento, busca, comNumero = false, limit = 100, offset = 0 } = {}, db = pool) {
   const params = [idCondominio];
   let where = 'e.id_condominio = $1';
   if (status) {
@@ -13,7 +14,7 @@ async function list(idCondominio, { status, apartamento, busca, limit = 100, off
   }
   if (busca) {
     params.push(busca);
-    where += ` AND strpos(LOWER(CONCAT_WS(' ', e.numero, e.apartamento, e.bloco, m.nome, e.destinatario,
+    where += ` AND strpos(LOWER(CONCAT_WS(' ', ${comNumero ? 'e.numero,' : ''} e.apartamento, e.bloco, m.nome, e.destinatario,
                   e.remetente, e.transportadora, e.codigo_rastreio, e.retirado_por)), LOWER($${params.length})) > 0`;
   }
   params.push(Math.min(Number(limit) || 100, 500), Number(offset) || 0);
@@ -79,16 +80,71 @@ async function create(idCondominio, data, db = pool) {
   return rows[0];
 }
 
-async function marcarRetirada(idCondominio, idEncomenda, { retirado_por, id_usuario_entregou }, db = pool) {
+/** justificativa: motivo da entrega sem o número; vazia quando o morador informou o número. */
+async function marcarRetirada(idCondominio, idEncomenda, { retirado_por, id_usuario_entregou, justificativa }, db = pool) {
   const { rows } = await db.query(
     `UPDATE encomendas
         SET status = 'RETIRADA', retirada_em = NOW(), retirado_por = $3,
-            id_usuario_entregou = $4, updated_at = NOW()
+            id_usuario_entregou = $4, justificativa_sem_codigo = $5, updated_at = NOW()
       WHERE id_condominio = $1 AND id_encomenda = $2 AND status = 'AGUARDANDO'
       RETURNING *`,
-    [idCondominio, idEncomenda, retirado_por, id_usuario_entregou || null],
+    [idCondominio, idEncomenda, retirado_por, id_usuario_entregou || null, justificativa || null],
   );
   return rows[0] || null;
+}
+
+const COM_ACENTO = 'ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑáàâãäéèêëíìîïóòôõöúùûüçñ';
+const SEM_ACENTO = 'AAAAAEEEEIIIIOOOOOUUUUCNaaaaaeeeeiiiiooooouuuucn';
+const dobra = (sql) => `LOWER(TRANSLATE(${sql}, '${COM_ACENTO}', '${SEM_ACENTO}'))`;
+
+/**
+ * Relatório de entregas, da mais recente para a mais antiga, com os totais do filtro.
+ * de/ate são dias (AAAA-MM-DD) no horário de Brasília; codigo: 'com' ou 'sem'.
+ */
+async function listEntregas(idCondominio, {
+  id_usuario, apartamento, bloco, busca, de, ate, codigo, comNumero = false, limit = 50, offset = 0,
+} = {}, db = pool) {
+  const params = [idCondominio];
+  const p = (v) => `$${params.push(v)}`;
+  const where = ["e.id_condominio = $1", "e.status = 'RETIRADA'"];
+  if (id_usuario) where.push(`e.id_usuario_entregou = ${p(id_usuario)}`);
+  if (apartamento) where.push(`LOWER(e.apartamento) = LOWER(${p(apartamento)})`);
+  if (bloco) where.push(`LOWER(e.bloco) = LOWER(${p(bloco)})`);
+  if (de) where.push(`e.retirada_em >= ${p(de)}::date::timestamp AT TIME ZONE 'America/Sao_Paulo'`);
+  if (ate) where.push(`e.retirada_em < (${p(ate)}::date + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo'`);
+  if (codigo === 'sem') where.push('e.justificativa_sem_codigo IS NOT NULL');
+  if (codigo === 'com') where.push('e.justificativa_sem_codigo IS NULL');
+  const texto = dobra(`CONCAT_WS(' ', ${comNumero ? 'e.numero,' : ''} e.apartamento, e.bloco, m.nome, e.destinatario, e.remetente,
+    e.transportadora, e.codigo_rastreio, e.retirado_por, g.nome, e.justificativa_sem_codigo)`);
+  for (const termo of String(busca || '').split(/\s+/).filter(Boolean)) {
+    where.push(`strpos(${texto}, ${dobra(`${p(termo)}::text`)}) > 0`);
+  }
+  const from = `FROM encomendas e
+       LEFT JOIN moradores m ON m.id_morador = e.id_morador
+       LEFT JOIN usuarios g ON g.id_usuario = e.id_usuario_entregou
+      WHERE ${where.join(' AND ')}`;
+  const { rows: [totais] } = await db.query(
+    `SELECT COUNT(*)::int AS total, COUNT(e.justificativa_sem_codigo)::int AS sem_codigo ${from}`, params,
+  );
+  const { rows } = await db.query(
+    `SELECT e.*, m.nome AS morador_nome, g.nome AS entregou_nome ${from}
+      ORDER BY e.retirada_em DESC, e.id_encomenda DESC
+      LIMIT ${p(Math.min(Number(limit) || 50, 500))} OFFSET ${p(Number(offset) || 0)}`,
+    params,
+  );
+  return { ...totais, entregas: rows };
+}
+
+/** Quem já entregou alguma encomenda no condomínio (inclui desativados): opções do filtro do admin. */
+async function listEntregadores(idCondominio, db = pool) {
+  const { rows } = await db.query(
+    `SELECT u.id_usuario, u.nome FROM usuarios u
+      WHERE u.id_condominio = $1
+        AND EXISTS (SELECT 1 FROM encomendas e WHERE e.id_condominio = $1 AND e.id_usuario_entregou = u.id_usuario)
+      ORDER BY u.nome`,
+    [idCondominio],
+  );
+  return rows;
 }
 
 async function setAlerta(idEncomenda, alerta, db = pool) {
@@ -150,7 +206,7 @@ async function registrarLembrete(idEncomenda, lembretesEnviadosAntes, db = pool)
 }
 
 module.exports = {
-  list, getDetalhe, getById, getByIdGlobal, getAguardandoByNumero, create, marcarRetirada, setAlerta,
+  list, getDetalhe, getById, getByIdGlobal, getAguardandoByNumero, create, marcarRetirada, listEntregas, listEntregadores, setAlerta,
   listAlertasAbertos, resolverAlerta,
   listLembretesVencidos, registrarLembrete,
 };

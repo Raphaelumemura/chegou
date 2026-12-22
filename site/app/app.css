@@ -135,8 +135,6 @@ input.lido { background: #F3FAF6; border-color: #BFE3CD; }
 /* Resultado */
 .resultado { text-align: center; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 32px 20px; }
 .resultado-icone { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 30px; display: grid; place-items: center; }
-.resultado-rotulo { margin: 0; color: var(--muted); }
-.numero-grande { font-size: 44px; font-weight: 800; letter-spacing: .02em; margin: 2px 0 12px; color: var(--brand-escuro); }
 #resultado-avisos { color: var(--muted); margin: 0 0 22px; }
 
 /* Retirada */
@@ -166,6 +164,42 @@ input.lido { background: #F3FAF6; border-color: #BFE3CD; }
 .contador-alerta { background: var(--erro); }
 .vazio { text-align: center; color: var(--muted); padding: 30px 0; }
 
+/* Seleção e janelas (também usadas em /admin/) */
+select {
+  padding: 9px 12px; font: inherit; font-size: 15px; color: var(--ink);
+  background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+}
+select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.mais { display: flex; margin: 16px auto 0; }
+
+/* Janelas */
+dialog {
+  width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 22px;
+  color: var(--ink); border: 0; border-radius: 18px; box-shadow: 0 20px 60px rgba(22, 24, 29, .3);
+}
+dialog.dlg-largo { width: min(640px, calc(100vw - 24px)); }
+dialog::backdrop { background: rgba(22, 24, 29, .5); }
+/* O título recebe o foco ao abrir: a janela começa do topo e o celular não abre o teclado sozinho */
+dialog h2 { margin-bottom: 16px; outline: none; }
+.dlg-botoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+/* Entrega com ou sem o número */
+.entrega-dados { margin: -10px 0 16px; color: var(--muted); font-size: 15px; }
+.motivos { border: 0; margin: 0 0 14px; padding: 0; }
+.motivos legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
+.motivos label { display: flex; align-items: center; gap: 10px; margin: 0; padding: 9px 0; font-size: 16px; font-weight: 400; cursor: pointer; }
+.motivos label input { flex: none; width: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--brand); }
+
+/* Relatório de entregas */
+.rel-filtros { margin-bottom: 14px; }
+.rel-filtros > input { margin: 0 0 10px; }
+.rel-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.rel-campos label { margin: 0; font-size: 13px; }
+.rel-campos input, .rel-campos select { width: 100%; min-width: 0; height: 44px; margin-top: 4px; padding: 9px 10px; font-size: 15px; }
+.rel-campos input[type=date] { padding: 9px 6px; font-size: 14px; }
+.rel-resumo { margin: 0 0 12px; color: var(--muted); font-weight: 600; }
+.sem-codigo { display: inline-block; margin-top: 4px; background: #FFF4E5; color: #8A4B00; font-size: 13px; font-weight: 700; border-radius: 6px; padding: 2px 8px; overflow-wrap: anywhere; }
+
 /* Foto ampliada */
 .zoom { position: fixed; inset: 0; z-index: 20; background: rgba(22, 24, 29, .88); display: grid; place-items: center; padding: 16px; cursor: zoom-out; }
 .zoom img { max-width: 100%; max-height: 100%; border-radius: 10px; }
@@ -193,11 +227,11 @@ input.lido { background: #F3FAF6; border-color: #BFE3CD; }
     background: #fff; border-top: 1px solid var(--line);
     padding: 6px 8px; padding-bottom: max(6px, env(safe-area-inset-bottom));
   }
-  .abas a { flex: 1; justify-content: center; padding: 12px 4px; font-size: 15px; white-space: nowrap; }
+  .abas a { flex: 1; justify-content: center; padding: 12px 2px; font-size: 14px; gap: 4px; white-space: nowrap; }
   .toast { bottom: 90px; width: max-content; }
   .conteudo { padding: 18px 14px 100px; }
   .linha { flex-wrap: wrap; }
   .col-numero { flex: 1 1 100% !important; }
   #usuario-nome { display: none; }
-  .numero-grande { font-size: 40px; }
+  .rel-campos { grid-template-columns: 1fr 1fr; }
 }

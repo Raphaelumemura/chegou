@@ -8,9 +8,9 @@ services → repositories, deploy por FTP no mesmo VPS.
 ## Estrutura
 ```
 site/                     página pública (estática) de chegou.k7.app.br
-site/app/                 app da portaria em /app/ (JS puro, sem build): login, registrar com foto, aguardando, baixa por ENC-xxxx e alertas
+site/app/                 app da portaria em /app/ (JS puro, sem build): login, registrar com foto, aguardando, baixa por ENC-xxxx, minhas entregas e alertas
 site/app/comum.js         sessão, API, fotos e cartão de alerta: usado por /app/ e /admin/ (mudou? suba o ?v= nos dois index.html)
-site/admin/               administração do condomínio em /admin/: moradores (com CSV), porteiros, encomendas, alertas e ajustes
+site/admin/               administração do condomínio em /admin/: moradores (com CSV), porteiros, encomendas, relatório de entregas, alertas e ajustes
 backend/src/
   app.js, server.js       Express (porta 3025) + rotina de lembrete
   db/migrate.js           npm run migrate (controla o que já rodou em schema_migrations)
@@ -42,8 +42,12 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Multi-tenant: toda query filtra `id_condominio`, que vem do JWT (nunca de cabeçalho ou corpo).
 - Morador com `optin_status = 'RECUSADO'` não recebe nada. `PENDENTE` recebe (o condomínio cadastrou).
 - Encomenda sem morador vinculado avisa todos os moradores ativos da unidade (apartamento + bloco).
-- Na retirada, o campo do número abre sempre vazio (inclusive pelo "Entregar" da lista): quem informa o número é o morador.
-  A lista "Aguardando retirada" do /app/ não mostra o número; a busca só acha por ele completo.
+- **O número (ENC-xxxx) é o código de segurança da retirada e nunca chega ao porteiro**, em tela nem em resposta da API: toda encomenda
+  sai por `visivel()` (encomendasController), que tira o `numero` se o usuário não for admin, e a busca do porteiro não procura por ele.
+  O /app/ não mostra o número nem para o admin. Na retirada, o campo abre sempre vazio.
+- Entrega de uma encomenda da lista: `POST /api/encomendas/:id/entrega` com o `numero` dela, ou `sem_codigo: true` + `justificativa`
+  (5 a 200 letras, gravada em `justificativa_sem_codigo`; vazia = entregue com o número). O morador recebe o aviso_retirada nos dois casos.
+- Relatório: `GET /api/encomendas/entregas`. O porteiro recebe só as entregas do próprio login; o admin, todas (filtro `id_usuario`).
 - Número ENC-xxxx é único só entre as encomendas `AGUARDANDO` do condomínio.
 - Lembrete: `condominios.lembrete_horas` (padrão 24) e `lembrete_max` (padrão 1, 0 desliga), configurados pelo admin.
 - Foto pelo celular, registro no computador: o celular manda para `fotos_pendentes` (`POST /api/fotos`) e o computador busca a fila a cada 4s;

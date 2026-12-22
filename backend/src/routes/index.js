@@ -54,9 +54,11 @@ router.get('/encomendas', encomendas.list);
 router.post('/encomendas', upload.single('foto'), fotoAteCincoMb, encomendas.create);
 router.post('/encomendas/retirada', encomendas.retirada);
 router.get('/encomendas/alertas', encomendas.alertas);
+router.get('/encomendas/entregas', encomendas.entregas);
+router.get('/encomendas/entregadores', somenteAdmin, encomendas.entregadores);
 router.get('/encomendas/:id', encomendas.get);
 router.get('/encomendas/:id/foto', encomendas.foto);
-router.post('/encomendas/:id/retirada', encomendas.retirada);
+router.post('/encomendas/:id/entrega', encomendas.entregar);
 router.post('/encomendas/:id/alerta/resolver', encomendas.resolverAlerta);
 
 // Fotos tiradas no celular, à espera do registro no computador
