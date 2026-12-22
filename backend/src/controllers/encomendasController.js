@@ -1,22 +1,22 @@
-const crypto = require('crypto');
-const fs = require('fs/promises');
-const path = require('path');
 const encomendasRepo = require('../repositories/encomendasRepository');
 const moradoresRepo = require('../repositories/moradoresRepository');
 const mensagensRepo = require('../repositories/mensagensRepository');
+const fotosRepo = require('../repositories/fotosRepository');
 const notificacao = require('../services/notificacaoService');
+const fotoService = require('../services/fotoService');
 const { gerarNumeroEncomenda } = require('../utils/formatters');
 
 const STATUS = ['AGUARDANDO', 'RETIRADA', 'CANCELADA'];
 
-async function salvarFoto(idCondominio, file) {
-  const ext = file.mimetype === 'image/png' ? 'png' : 'jpg';
-  const mes = new Date().toISOString().slice(0, 7);
-  const rel = path.join(String(idCondominio), mes, `${crypto.randomUUID()}.${ext}`);
-  const abs = path.join(notificacao.uploadDir(), rel);
-  await fs.mkdir(path.dirname(abs), { recursive: true });
-  await fs.writeFile(abs, file.buffer);
-  return rel;
+async function criarComNumero(idCondominio, dados) {
+  for (let tentativa = 0; tentativa < 8; tentativa++) {
+    try {
+      return await encomendasRepo.create(idCondominio, { ...dados, numero: gerarNumeroEncomenda() });
+    } catch (err) {
+      if (err.code !== '23505') throw err; // número repetido entre as que estão na portaria: sorteia outro
+    }
+  }
+  return null;
 }
 
 async function list(req, res) {
@@ -34,10 +34,25 @@ async function get(req, res) {
   return res.json({ ok: true, encomenda: enc, mensagens });
 }
 
-/** Porteiro registra a encomenda (multipart: foto + campos) e o Chegou avisa o morador. */
+/** Encomendas com resposta "Não é minha" / "Não reconheço" que a portaria ainda não conferiu. */
+async function alertas(req, res) {
+  return res.json({ ok: true, alertas: await encomendasRepo.listAlertasAbertos(req.idCondominio) });
+}
+
+async function resolverAlerta(req, res) {
+  const encomenda = await encomendasRepo.resolverAlerta(req.idCondominio, Number(req.params.id), req.user.id_usuario);
+  if (!encomenda) return res.status(404).json({ ok: false, error: 'Esse alerta já foi resolvido.' });
+  return res.json({ ok: true, encomenda });
+}
+
+/**
+ * Porteiro registra a encomenda e o Chegou avisa o morador. A foto vem no próprio envio (multipart)
+ * ou da fila do celular (id_foto).
+ */
 async function create(req, res) {
   const b = req.body || {};
-  if (!req.file) return res.status(400).json({ ok: false, error: 'Envie a foto da encomenda.' });
+  const idFoto = !req.file && b.id_foto ? Number(b.id_foto) : null;
+  if (!req.file && !idFoto) return res.status(400).json({ ok: false, error: 'Envie a foto da encomenda.' });
   let apartamento = String(b.apartamento || '').trim();
   let bloco = String(b.bloco || '').trim() || null;
   let idMorador = b.id_morador ? Number(b.id_morador) : null;
@@ -50,18 +65,24 @@ async function create(req, res) {
   }
   if (!apartamento) return res.status(400).json({ ok: false, error: 'Informe o apartamento ou o morador.' });
 
-  const foto_path = await salvarFoto(req.idCondominio, req.file);
+  let foto_path;
+  if (idFoto) {
+    const pendente = await fotosRepo.reservar(req.idCondominio, idFoto);
+    if (!pendente) return res.status(409).json({ ok: false, error: 'Essa foto já foi usada ou descartada. Escolha outra.' });
+    foto_path = pendente.foto_path;
+  } else {
+    foto_path = await fotoService.salvarFoto(req.idCondominio, req.file);
+  }
+
   let encomenda = null;
-  for (let tentativa = 0; tentativa < 8 && !encomenda; tentativa++) {
-    try {
-      encomenda = await encomendasRepo.create(req.idCondominio, {
-        id_morador: idMorador, numero: gerarNumeroEncomenda(), bloco, apartamento,
-        destinatario: b.destinatario, remetente: b.remetente, transportadora: b.transportadora,
-        foto_path, id_usuario_recebeu: req.user.id_usuario,
-      });
-    } catch (err) {
-      if (err.code !== '23505') throw err; // número repetido entre as que estão na portaria: sorteia outro
-    }
+  try {
+    encomenda = await criarComNumero(req.idCondominio, {
+      id_morador: idMorador, bloco, apartamento,
+      destinatario: b.destinatario, remetente: b.remetente, transportadora: b.transportadora,
+      foto_path, id_usuario_recebeu: req.user.id_usuario,
+    });
+  } finally {
+    if (!encomenda && idFoto) await fotosRepo.liberar(req.idCondominio, idFoto);
   }
   if (!encomenda) return res.status(500).json({ ok: false, error: 'Não foi possível gerar o número da encomenda.' });
 
@@ -92,11 +113,7 @@ async function retirada(req, res) {
 async function foto(req, res) {
   const enc = await encomendasRepo.getById(req.idCondominio, Number(req.params.id));
   if (!enc || !enc.foto_path) return res.status(404).json({ ok: false, error: 'Foto não encontrada.' });
-  const base = path.resolve(notificacao.uploadDir());
-  const abs = path.resolve(base, enc.foto_path);
-  if (!abs.startsWith(base + path.sep)) return res.status(404).end();
-  res.set('Cache-Control', 'private, max-age=3600');
-  return res.sendFile(abs);
+  return fotoService.enviarFoto(res, enc.foto_path);
 }
 
-module.exports = { list, get, create, retirada, foto };
+module.exports = { list, get, create, retirada, foto, alertas, resolverAlerta };

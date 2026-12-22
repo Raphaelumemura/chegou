@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="stylesheet" href="/app/app.css?v=1">
+<link rel="stylesheet" href="/app/app.css?v=2">
 </head>
 <body>
 
@@ -37,6 +37,7 @@
     <nav class="abas" aria-label="Telas">
       <a href="#registrar" data-aba="registrar">Registrar</a>
       <a href="#portaria" data-aba="portaria">Na portaria <span class="contador" id="contador" hidden></span></a>
+      <a href="#alertas" data-aba="alertas">Alertas <span class="contador contador-alerta" id="contador-alertas" hidden></span></a>
     </nav>
     <div class="topo-usuario">
       <span id="usuario-nome"></span>
@@ -49,16 +50,41 @@
     <form id="form-encomenda" novalidate>
       <h1>Nova encomenda</h1>
 
+      <!-- Fotos que o celular mandou e ainda não viraram encomenda -->
+      <section class="fila" id="fila" aria-label="Fotos do celular">
+        <h2>Fotos do celular <span id="fila-total"></span></h2>
+        <p class="fila-vazia" id="fila-vazia">Tire a foto pelo celular, em <b>chegou.k7.app.br/app</b>, com um login deste condomínio. Ela aparece aqui sozinha.</p>
+        <ul class="fila-lista" id="fila-lista"></ul>
+      </section>
+
+      <div class="col-foto">
       <label class="foto-campo" id="foto-campo">
         <input type="file" name="foto" accept="image/jpeg,image/png" capture="environment" id="foto-input">
         <span class="foto-vazia" id="foto-vazia">
           <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
-          <b>Tirar foto da encomenda</b>
-          <small>Mostre a etiqueta inteira</small>
+          <b class="so-celular">Tirar foto da encomenda</b>
+          <small class="so-celular">Mostre a etiqueta inteira</small>
+          <b class="so-computador">Escolher foto neste computador</b>
+          <small class="so-computador">Só se não for usar o celular</small>
         </span>
         <img id="foto-preview" alt="Foto da encomenda" hidden>
       </label>
-      <button type="button" class="link trocar-foto" id="btn-trocar-foto" hidden>Tirar outra foto</button>
+      <button type="button" class="link trocar-foto" id="btn-trocar-foto" hidden>Trocar foto</button>
+      <button type="button" class="link trocar-foto" id="btn-descartar-foto" hidden>Descartar esta foto</button>
+      <div class="so-celular" id="mandar-computador" hidden>
+        <button type="button" class="btn btn-sec btn-grande" id="btn-mandar">Mandar para o computador</button>
+        <p class="ou"><span>ou registre aqui mesmo</span></p>
+      </div>
+
+      </div>
+
+      <div class="col-dados">
+      <div class="busca-morador">
+        <label>Buscar morador <small>(nome ou apartamento)</small>
+          <input type="search" id="busca-morador" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list">
+        </label>
+        <ul class="sugestoes" id="sugestoes" role="listbox" aria-label="Moradores" hidden></ul>
+      </div>
 
       <div class="linha">
         <label class="col-apto">Apartamento
@@ -79,6 +105,7 @@
 
       <p class="erro" id="encomenda-erro" role="alert" hidden></p>
       <button type="submit" class="btn btn-grande" id="btn-registrar">Registrar e avisar</button>
+      </div>
     </form>
 
     <section class="resultado" id="resultado" hidden>
@@ -116,10 +143,18 @@
     <p class="vazio" id="lista-vazia" hidden>Nenhuma encomenda aguardando retirada.</p>
     <ul class="lista" id="lista"></ul>
   </main>
+
+  <!-- Alertas: respostas dos moradores pelos botões do WhatsApp -->
+  <main id="aba-alertas" class="conteudo" hidden>
+    <h1>Alertas dos moradores</h1>
+    <p class="ajuda">Respostas que chegaram pelos botões do WhatsApp. Confira e marque como resolvido.</p>
+    <p class="vazio" id="alertas-vazio" hidden>Nenhum alerta em aberto.</p>
+    <ul class="lista" id="lista-alertas"></ul>
+  </main>
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="/app/app.js?v=1"></script>
+<script src="/app/app.js?v=2"></script>
 </body>
 </html>

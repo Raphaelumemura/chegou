@@ -73,9 +73,32 @@ async function marcarRetirada(idCondominio, idEncomenda, { retirado_por, id_usua
 
 async function setAlerta(idEncomenda, alerta, db = pool) {
   const { rows } = await db.query(
-    `UPDATE encomendas SET alerta = $2, alerta_em = NOW(), updated_at = NOW()
+    `UPDATE encomendas SET alerta = $2, alerta_em = NOW(), alerta_resolvido_em = NULL,
+            id_usuario_resolveu_alerta = NULL, updated_at = NOW()
       WHERE id_encomenda = $1 RETURNING *`,
     [idEncomenda, alerta],
+  );
+  return rows[0] || null;
+}
+
+async function listAlertasAbertos(idCondominio, db = pool) {
+  const { rows } = await db.query(
+    `SELECT e.*, m.nome AS morador_nome
+       FROM encomendas e LEFT JOIN moradores m ON m.id_morador = e.id_morador
+      WHERE e.id_condominio = $1 AND e.alerta IS NOT NULL AND e.alerta_resolvido_em IS NULL
+      ORDER BY e.alerta_em DESC LIMIT 200`,
+    [idCondominio],
+  );
+  return rows;
+}
+
+async function resolverAlerta(idCondominio, idEncomenda, idUsuario, db = pool) {
+  const { rows } = await db.query(
+    `UPDATE encomendas
+        SET alerta_resolvido_em = NOW(), id_usuario_resolveu_alerta = $3, updated_at = NOW()
+      WHERE id_condominio = $1 AND id_encomenda = $2 AND alerta IS NOT NULL AND alerta_resolvido_em IS NULL
+      RETURNING *`,
+    [idCondominio, idEncomenda, idUsuario],
   );
   return rows[0] || null;
 }
@@ -108,5 +131,6 @@ async function registrarLembrete(idEncomenda, lembretesEnviadosAntes, db = pool)
 
 module.exports = {
   list, getById, getByIdGlobal, getAguardandoByNumero, create, marcarRetirada, setAlerta,
+  listAlertasAbertos, resolverAlerta,
   listLembretesVencidos, registrarLembrete,
 };
