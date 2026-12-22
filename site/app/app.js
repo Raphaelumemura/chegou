@@ -504,9 +504,11 @@
 
   function renderLista() {
     const termo = $('busca').value.trim().toLowerCase();
+    // Pelo número, só com ele completo: a busca não pode ajudar a descobrir o número de uma encomenda.
+    const numero = /^(enc-?)?\d{4,}$/.test(termo) ? normalizarNumero(termo) : '';
     const filtradas = encomendas.filter((e) => {
-      if (!termo) return true;
-      return [e.numero, e.apartamento, e.bloco, e.morador_nome, e.destinatario, e.remetente, e.codigo_rastreio]
+      if (!termo || e.numero === numero) return true;
+      return [e.apartamento, e.bloco, e.morador_nome, e.destinatario, e.remetente, e.codigo_rastreio]
         .some((v) => v && String(v).toLowerCase().includes(termo));
     });
     $('total-aguardando').textContent = encomendas.length ? `(${encomendas.length})` : '';
@@ -514,15 +516,15 @@
     $('lista').replaceChildren(...filtradas.map(itemEncomenda));
   }
 
+  /** Sem o número da encomenda: quem informa é o morador na retirada. */
   function itemEncomenda(e) {
-    const img = el('img', { alt: `Foto da ${e.numero}`, loading: 'lazy' });
+    const img = el('img', { alt: `Foto da encomenda, ${unidade(e)}`, loading: 'lazy' });
     carregarFoto(`/encomendas/${e.id_encomenda}/foto`).then((url) => { if (url) img.src = url; });
     const fotoBtn = el('button', { type: 'button', class: 'item-foto', 'aria-label': 'Ampliar foto', onclick: () => ampliar(e.id_encomenda) }, img);
 
     const nome = e.morador_nome || e.destinatario;
     const meta = [nome, e.remetente || e.transportadora].filter(Boolean).join(' · ');
     const info = el('div', { class: 'item-info' },
-      el('div', { class: 'item-num', text: e.numero }),
       el('div', { class: 'item-apto', text: unidade(e) }),
       meta ? el('div', { class: 'item-meta', text: meta }) : null,
       el('div', { class: 'item-meta', text: `Chegou ${quando(e.recebida_em)}` }),
