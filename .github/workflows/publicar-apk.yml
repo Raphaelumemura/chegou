@@ -1,0 +1,46 @@
+# Atualiza o app Android já instalado, sem gerar APK novo (EAS Update), como no TradeGO.
+#
+#   Actions > Publicar APK (EAS Update) > Run workflow
+#
+# Só é preciso quando mudar mobile/App.tsx: mudança nas telas (site/) chega ao app sozinha.
+# Mudança nativa (biblioteca, permissão, ícone, nome, plugins/): suba o "version" do app.json e use "Gerar APK".
+#
+# Secret necessário: EXPO_TOKEN.
+name: Publicar APK (EAS Update)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-apk
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir configuração
+        env:
+          TEM_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
+        run: |
+          [ "$TEM_TOKEN" = "true" ] || { echo "::error::Falta o secret EXPO_TOKEN. Nada foi publicado."; exit 1; }
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::Rode a partir da main."; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas update --channel production --environment production --platform android --non-interactive --message "$(git log -1 --format=%s) ($(git rev-parse --short HEAD))"
