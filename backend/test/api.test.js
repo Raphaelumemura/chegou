@@ -209,6 +209,39 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     assert.equal(rows[0].alerta, 'NAO_E_MINHA');
   });
 
+  await t.test('alerta aparece só para o condomínio dele e some quando a portaria resolve', async () => {
+    const url = `/api/encomendas/${enc.id_encomenda}/alerta/resolver`;
+    assert.equal((await api('GET', '/api/encomendas/alertas', { token: outro })).data.alertas.length, 0);
+    assert.equal((await api('POST', url, { token: outro })).status, 404);
+    const l = await api('GET', '/api/encomendas/alertas', { token: porteiro });
+    assert.deepEqual(l.data.alertas.map((a) => a.id_encomenda), [enc.id_encomenda]);
+    assert.equal((await api('POST', url, { token: porteiro })).status, 200);
+    assert.equal((await api('POST', url, { token: porteiro })).status, 404);
+    assert.equal((await api('GET', '/api/encomendas/alertas', { token: porteiro })).data.alertas.length, 0);
+  });
+
+  await t.test('foto do celular entra na fila e vira encomenda no computador, uma vez só', async () => {
+    assert.equal((await api('POST', '/api/fotos', { token: porteiro })).status, 400);
+    const f1 = (await api('POST', '/api/fotos', { token: porteiro, form: fotoForm({}) })).data.foto;
+    const f2 = (await api('POST', '/api/fotos', { token: porteiro, form: fotoForm({}) })).data.foto;
+    const fila = async (token) => (await api('GET', '/api/fotos', { token })).data.fotos.map((f) => f.id_foto);
+    assert.deepEqual(await fila(porteiro), [f1.id_foto, f2.id_foto]);
+    assert.deepEqual(await fila(outro), []);
+    assert.equal((await api('GET', `/api/fotos/${f1.id_foto}/imagem`, { token: outro })).status, 404);
+    assert.equal((await api('DELETE', `/api/fotos/${f1.id_foto}`, { token: outro })).status, 404);
+    assert.equal((await api('POST', '/api/encomendas', { token: outro, json: { id_foto: f1.id_foto, apartamento: '1' } })).status, 409);
+    assert.equal((await api('GET', `/api/fotos/${f1.id_foto}/imagem`, { token: porteiro })).status, 200);
+
+    const dados = { id_foto: f1.id_foto, apartamento: '909' };
+    const rs = await Promise.all([1, 2].map(() => api('POST', '/api/encomendas', { token: porteiro, json: dados })));
+    assert.deepEqual(rs.map((r) => r.status).sort(), [201, 409]);
+    const criada = rs.find((r) => r.status === 201).data.encomenda;
+    assert.equal((await api('GET', `/api/encomendas/${criada.id_encomenda}/foto`, { token: porteiro })).status, 200);
+    assert.equal((await api('DELETE', `/api/fotos/${f1.id_foto}`, { token: porteiro })).status, 404);
+    assert.equal((await api('DELETE', `/api/fotos/${f2.id_foto}`, { token: porteiro })).status, 200);
+    assert.deepEqual(await fila(porteiro), []);
+  });
+
   await t.test('lembrete sai depois das horas configuradas, até o máximo', async () => {
     const { rodarLembretes } = require('../src/services/lembreteService');
     assert.equal((await rodarLembretes()).encomendas, 0);
@@ -238,6 +271,8 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     await webhook(botao('5544988887777', `NAO_RECONHECE:${enc.id_encomenda}`));
     const { rows } = await pool.query('SELECT alerta FROM encomendas WHERE id_encomenda = $1', [enc.id_encomenda]);
     assert.equal(rows[0].alerta, 'NAO_RECONHECE');
+    const l = await api('GET', '/api/encomendas/alertas', { token: porteiro }); // reabre, mesmo com o anterior resolvido
+    assert.equal(l.data.alertas[0].alerta, 'NAO_RECONHECE');
   });
 
   await t.test('"SAIR" desliga os avisos e o morador não recebe mais', async () => {

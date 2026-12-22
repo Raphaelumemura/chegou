@@ -8,6 +8,7 @@ services → repositories, deploy por FTP no mesmo VPS.
 ## Estrutura
 ```
 site/                     página pública (estática) de chegou.k7.app.br
+site/app/                 app da portaria em /app/ (JS puro, sem build): login, registrar com foto, aguardando, baixa por ENC-xxxx e alertas
 backend/src/
   app.js, server.js       Express (porta 3025) + rotina de lembrete
   db/migrate.js           npm run migrate (controla o que já rodou em schema_migrations)
@@ -39,6 +40,9 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Encomenda sem morador vinculado avisa todos os moradores ativos da unidade (apartamento + bloco).
 - Número ENC-xxxx é único só entre as encomendas `AGUARDANDO` do condomínio.
 - Lembrete: `condominios.lembrete_horas` (padrão 24) e `lembrete_max` (padrão 1, 0 desliga), configurados pelo admin.
+- Foto pelo celular, registro no computador: o celular manda para `fotos_pendentes` (`POST /api/fotos`) e o computador busca a fila a cada 4s;
+  `POST /api/encomendas` aceita `foto` (arquivo) ou `id_foto` (da fila). A fila é do condomínio, e cada foto vira uma encomenda só.
+- Alerta do morador fica aberto até a portaria marcar como resolvido (`alerta_resolvido_em`); uma nova resposta reabre.
 - Logs com prefixo `[META_*]`, `[LEMBRETE]`, `[API_ERROR]`.
 
 ## Comandos
@@ -50,5 +54,5 @@ DB_HOST=... DB_NAME=chegou_test DB_USER=... npm test   # teste de ponta a ponta 
 ```
 
 ## Falta
-- Leitura automática da etiqueta (OCR) e a tela do porteiro (celular) / painel do admin.
+- Leitura automática da etiqueta (OCR) e o painel do admin (moradores, lembrete) no /app.
 - Deploy: DNS, nginx, PM2 e ativação na Meta — passo a passo em `docs/infra/deploy.md`.

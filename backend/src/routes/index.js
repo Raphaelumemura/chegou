@@ -5,6 +5,7 @@ const auth = require('../controllers/authController');
 const condominio = require('../controllers/condominioController');
 const moradores = require('../controllers/moradoresController');
 const encomendas = require('../controllers/encomendasController');
+const fotos = require('../controllers/fotosController');
 const webhook = require('../controllers/webhookController');
 
 const upload = multer({
@@ -42,8 +43,16 @@ router.post('/moradores/:id/reenviar-cadastro', somenteAdmin, moradores.reenviar
 router.get('/encomendas', encomendas.list);
 router.post('/encomendas', upload.single('foto'), fotoAteCincoMb, encomendas.create);
 router.post('/encomendas/retirada', encomendas.retirada);
+router.get('/encomendas/alertas', encomendas.alertas);
 router.get('/encomendas/:id', encomendas.get);
 router.get('/encomendas/:id/foto', encomendas.foto);
 router.post('/encomendas/:id/retirada', encomendas.retirada);
+router.post('/encomendas/:id/alerta/resolver', encomendas.resolverAlerta);
+
+// Fotos tiradas no celular, à espera do registro no computador
+router.get('/fotos', fotos.list);
+router.post('/fotos', upload.single('foto'), fotoAteCincoMb, fotos.create);
+router.get('/fotos/:id/imagem', fotos.imagem);
+router.delete('/fotos/:id', fotos.remove);
 
 module.exports = router;
