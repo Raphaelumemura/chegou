@@ -3,81 +3,351 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chegou · Avisos de encomendas para condomínios</title>
-<meta name="description" content="Chegou: a portaria fotografa a encomenda e o morador recebe na hora um aviso no WhatsApp com a foto e o número da encomenda.">
+<title>Chegou · Encomendas do condomínio avisadas no WhatsApp</title>
+<meta name="description" content="O porteiro fotografa, o Chegou lê a etiqueta e o morador recebe o aviso no WhatsApp com a foto e o número para retirar. Teste grátis por 30 dias.">
+<meta name="theme-color" content="#F26B1D">
+<link rel="canonical" href="https://chegou.k7.app.br/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Chegou">
+<meta property="og:url" content="https://chegou.k7.app.br/">
+<meta property="og:title" content="Chegou encomenda? O morador já sabe.">
+<meta property="og:description" content="O porteiro fotografa a encomenda e o morador recebe o aviso no WhatsApp, com a foto e o número para retirar.">
+<meta property="og:image" content="https://chegou.k7.app.br/img/compartilhar.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/app/fontes/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  :root { --brand:#F26B1D; --ink:#16181D; --muted:#5B6170; --bg:#FFF8F3; --line:#EFE3D8; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fff; line-height:1.55; }
-  a { color:var(--brand); }
-  .wrap { max-width:980px; margin:0 auto; padding:0 24px; }
-  header { padding:20px 0; border-bottom:1px solid var(--line); }
-  header .wrap { display:flex; align-items:center; justify-content:space-between; }
-  .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:22px; text-decoration:none; color:var(--ink); }
-  .logo img { display:block; height:34px; width:auto; }
-  .hero { background:var(--bg); padding:72px 0 64px; }
-  .hero h1 { font-size:clamp(32px,5vw,48px); line-height:1.1; margin:0 0 16px; letter-spacing:-0.02em; }
-  .hero p { font-size:19px; color:var(--muted); max-width:620px; margin:0 0 28px; }
-  .btn { display:inline-block; background:var(--brand); color:#fff; text-decoration:none; font-weight:700; padding:14px 22px; border-radius:10px; }
-  section { padding:56px 0; }
-  h2 { font-size:28px; margin:0 0 24px; letter-spacing:-0.01em; }
-  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:20px; }
-  .card { border:1px solid var(--line); border-radius:14px; padding:22px; }
-  .card b.n { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--brand); color:#fff; margin-bottom:10px; }
-  .card h3 { margin:0 0 6px; font-size:18px; }
-  .card p { margin:0; color:var(--muted); }
-  ul.benefits { padding-left:20px; color:var(--muted); }
-  ul.benefits li { margin-bottom:8px; }
-  footer { border-top:1px solid var(--line); padding:28px 0; color:var(--muted); font-size:14px; }
-  footer .wrap { display:flex; flex-wrap:wrap; gap:12px 28px; justify-content:space-between; }
+  @font-face { font-family:Nunito; src:url("/app/fontes/nunito.woff2") format("woff2"); font-weight:200 1000; font-display:swap; }
+  :root { color-scheme:light; --brand:#F26B1D; --brand-escuro:#D9570C; --link:#B34506; --ink:#16181D; --muted:#5B6170; --creme:#FFF8F3; --line:#EFE3D8; }
+  * { box-sizing:border-box; min-width:0; }
+  html { scroll-behavior:smooth; scroll-padding-top:84px; -webkit-text-size-adjust:100%; }
+  body { margin:0; font:17px/1.55 Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:#fff; overflow-x:clip; }
+  img, svg { display:block; max-width:100%; }
+  a { color:var(--link); }
+  a:focus-visible, summary:focus-visible { outline:3px solid var(--ink); outline-offset:3px; border-radius:6px; }
+  h1, h2, h3, p { margin:0; }
+  h2 { font-size:clamp(30px, 4.4vw, 48px); line-height:1.08; font-weight:900; letter-spacing:-.02em; text-wrap:balance; }
+  h3 { font-size:22px; line-height:1.25; font-weight:800; }
+  .faixa { padding:clamp(56px, 8vw, 104px) max(20px, calc((100vw - 1180px) / 2)); }
+  .sub { font-size:19px; color:var(--muted); max-width:60ch; margin-top:14px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; min-height:54px; padding:12px 26px; border-radius:14px; background:var(--ink); color:#fff; font-weight:800; font-size:18px; line-height:1.2; text-decoration:none; text-align:center; }
+  .btn:hover { background:#000; }
+
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); }
+  header > div { display:flex; align-items:center; gap:28px; height:68px; padding:0 max(20px, calc((100vw - 1180px) / 2)); }
+  header img { height:34px; width:auto; }
+  header nav { display:flex; gap:26px; margin-left:auto; }
+  header nav a { color:var(--ink); text-decoration:none; font-weight:700; font-size:16px; padding:10px 0; }
+  header nav a:hover { color:var(--link); }
+  header .btn { min-height:44px; padding:8px 18px; font-size:16px; border-radius:12px; }
+
+  /* Abertura */
+  .abertura { position:relative; background:var(--brand); color:#fff; overflow:hidden; padding-block:0; }
+  .abertura::after { content:""; position:absolute; inset:auto 0 0; height:92px; background:var(--brand-escuro); }
+  .abertura > div { position:relative; z-index:1; display:grid; grid-template-columns:minmax(0, 1.08fr) minmax(0, 1fr); gap:32px; height:min(700px, calc(100vh - 68px)); min-height:600px; }
+  .fala { align-self:center; padding-bottom:92px; }
+  h1 { font-size:clamp(38px, 5vw, 62px); line-height:1; font-weight:900; letter-spacing:-.03em; text-wrap:balance; }
+  .fala p { font-size:20px; line-height:1.45; font-weight:700; max-width:33em; margin:22px 0 28px; }
+  .fala small { display:block; margin-top:14px; font-size:16px; font-weight:800; color:var(--ink); }
+  .cena { position:relative; }
+  .pilha { position:absolute; bottom:22px; left:-30px; width:520px; max-width:none; }
+  .celular { position:absolute; right:0; top:44px; width:318px; height:760px; background:var(--ink); border-radius:46px; padding:11px; box-shadow:-18px 14px 0 rgba(22, 24, 29, .16); }
+  .tela { height:100%; border-radius:36px; overflow:hidden; background:#EFE7DE; color:var(--ink); }
+  .topo { display:flex; align-items:center; gap:10px; background:#fff; padding:20px 16px 12px; font-weight:800; font-size:17px; line-height:1.15; }
+  .topo img { width:38px; height:38px; }
+  .topo small { display:block; font-weight:600; font-size:13px; color:var(--muted); }
+  .balao { margin:12px 26px 0 10px; background:#fff; border-radius:4px 14px 14px 14px; padding:5px; font-size:14.5px; line-height:1.38; box-shadow:0 1px 1px rgba(22, 24, 29, .14); }
+  .balao svg { width:100%; border-radius:10px; }
+  .balao b { white-space:nowrap; }
+  .balao p { padding:7px 8px 0; }
+  .balao time { display:block; text-align:right; padding:0 8px 3px; font-size:13px; color:var(--muted); }
+  .balao span { display:block; border-top:1px solid #E8E8EA; margin:2px -5px -5px; padding:9px; text-align:center; font-weight:800; color:#0B6BCB; }
+  @media (prefers-reduced-motion:no-preference) {
+    .celular .balao { animation:chegar .6s .25s cubic-bezier(.2, 1.3, .4, 1) backwards; transform-origin:0 0; }
+    @keyframes chegar { from { transform:translateY(26px) scale(.9); } }
+  }
+
+  /* Como funciona */
+  .passos { list-style:none; margin:52px 0 0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:28px; }
+  .passos li { display:flex; flex-direction:column; background:var(--creme); border-radius:28px; padding:30px 28px 0; overflow:hidden; }
+  .passos p { color:var(--muted); margin:8px 0 28px; }
+  .passos .print { margin:auto auto 0; width:min(100%, 290px); height:390px; overflow:hidden; border:9px solid var(--ink); border-bottom:0; border-radius:34px 34px 0 0; background:#fff; }
+  .print img { width:100%; height:auto; }
+
+  /* Segurança */
+  .seguranca { background:var(--ink); color:#fff; }
+  .seguranca .sub { color:#C3C7D1; }
+  .duas { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:clamp(36px, 6vw, 84px); align-items:center; }
+  .numero { background:var(--brand); color:var(--ink); border-radius:28px; padding:30px 30px 34px; -webkit-mask:radial-gradient(circle 15px at 0 50%, #0000 97%, #000) 0 0/51% 100% no-repeat, radial-gradient(circle 15px at 100% 50%, #0000 97%, #000) 100% 0/51% 100% no-repeat; mask:radial-gradient(circle 15px at 0 50%, #0000 97%, #000) 0 0/51% 100% no-repeat, radial-gradient(circle 15px at 100% 50%, #0000 97%, #000) 100% 0/51% 100% no-repeat; }
+  .numero b { display:block; color:#fff; font-size:clamp(52px, 7.4vw, 94px); line-height:1.05; font-weight:900; letter-spacing:-.03em; white-space:nowrap; }
+  .numero span { font-weight:800; font-size:18px; }
+  .seguranca .balao { max-width:400px; margin:22px 0 0; font-size:16px; color:var(--ink); }
+  .legenda { font-size:14px; color:var(--muted); margin-top:14px; }
+  .seguranca .legenda { color:#A4A9B6; }
+  .fatos { list-style:none; margin:34px 0 0; padding:0; }
+  .fatos li { padding:18px 0; border-top:1px solid #343842; color:#C3C7D1; }
+  .fatos b { display:block; color:#fff; font-size:19px; font-weight:800; }
+
+  /* Para quem */
+  .quem { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:44px; margin-top:44px; }
+  .quem ul { margin:16px 0 0; padding:0; list-style:none; }
+  .quem li { position:relative; padding:9px 0 9px 34px; }
+  .quem li::before { content:""; position:absolute; left:3px; top:15px; width:16px; height:8px; border:solid var(--brand); border-width:0 0 4px 4px; transform:rotate(-45deg); }
+
+  /* Painel */
+  .painel { background:var(--creme); }
+  .painel picture { display:block; margin-top:44px; }
+  .painel picture img { width:100%; height:auto; border-radius:20px; border:1px solid var(--line); box-shadow:0 24px 60px rgba(120, 60, 15, .14); }
+  .recursos { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:32px; margin-top:36px; }
+  .recursos p { color:var(--muted); margin-top:4px; }
+
+  /* Preços */
+  .planos { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:20px; margin-top:44px; }
+  .plano { border:2px solid var(--line); border-radius:28px; padding:30px 28px; }
+  .plano strong { display:block; font-size:62px; line-height:1; font-weight:900; letter-spacing:-.03em; margin:22px 0 2px; }
+  .plano strong sup { font-size:24px; letter-spacing:0; vertical-align:20px; margin-right:4px; line-height:0; }
+  .plano p { color:var(--muted); }
+  .plano p + p { margin-top:20px; padding-top:18px; border-top:2px solid var(--line); color:var(--ink); }
+  .regras { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:24px 40px; margin-top:28px; background:var(--creme); border-radius:28px; padding:28px; }
+  .regras p { flex:1 1 420px; }
+
+  /* Perguntas */
+  .perguntas { display:grid; grid-template-columns:minmax(0, .7fr) minmax(0, 1fr); gap:clamp(28px, 6vw, 84px); padding-top:0; }
+  details { border-bottom:1px solid var(--line); }
+  summary { display:flex; justify-content:space-between; gap:20px; padding:19px 0; font-weight:800; font-size:19px; line-height:1.35; cursor:pointer; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"+"; font-size:28px; line-height:1; color:var(--link); }
+  details[open] summary::after { content:"–"; }
+  details p { color:var(--muted); padding:0 40px 22px 0; }
+
+  .final { background:var(--brand); color:#fff; text-align:center; }
+  .final p { font-size:20px; font-weight:700; margin:16px auto 28px; max-width:36em; }
+  .final .email { margin:18px auto 0; font-size:17px; }
+  .final .email a { color:var(--ink); font-weight:800; }
+  footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 28px; padding:26px max(20px, calc((100vw - 1180px) / 2)); }
+  footer img { height:28px; width:auto; }
+  footer nav { display:flex; flex-wrap:wrap; gap:4px 24px; }
+  footer nav a { color:var(--muted); font-size:15px; padding:10px 0; }
+
+  @media (max-width:980px) {
+    header nav { display:none; }
+    header .btn { margin-left:auto; }
+    .abertura > div { grid-template-columns:minmax(0, 1fr); height:auto; min-height:0; gap:0; }
+    .fala { padding:44px 0 0; }
+    .cena { height:470px; width:min(100%, 540px); margin:auto; }
+    h1 { font-size:clamp(38px, 7.4vw, 62px); }
+    .pilha { left:-20px; width:390px; }
+    .passos, .quem, .recursos, .planos { grid-template-columns:minmax(0, 1fr); }
+    .passos .print { height:330px; }
+    .quem { gap:32px; }
+    .recursos { gap:20px; }
+    .duas, .perguntas { grid-template-columns:minmax(0, 1fr); }
+  }
+  @media (max-width:520px) {
+    .cena { height:440px; }
+    .celular { top:34px; right:50%; transform:translateX(50%); width:296px; }
+    .pilha { left:50%; transform:translateX(-50%); bottom:14px; width:430px; }
+    .btn { width:100%; }
+    header .btn { width:auto; }
+    .plano strong { font-size:54px; }
+  }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Caixa isométrica da marca, em papelão. Luz vinda da esquerda. -->
+  <symbol id="caixa" viewBox="0 0 200 200">
+    <path d="M0 50 100 4 200 50 100 98Z" fill="#F2CFA2"/>
+    <path d="M0 50 100 98V196L0 148Z" fill="#DDAE78"/>
+    <path d="M200 50 100 98V196L200 148Z" fill="#B98450"/>
+    <path d="M42 30.700 142 77.800V101L162 91.500V68.200L62 21.500Z" fill="#FFF1DD" opacity=".75"/>
+    <path d="M14 78 68 104V148L14 122Z" fill="#fff"/>
+    <path d="M21 89 61 108M21 97 47 109.500" stroke="#16181D" stroke-width="4"/>
+    <path d="M22 107v14M27 109.500v14M33 112.500v14M37 114.500v14M44 118v14M50 121v14M54 123v14M60 126v14" stroke="#16181D" stroke-width="2.600"/>
+    <path d="M0 50 100 98 200 50" fill="none" stroke="#FFE6C6" stroke-width="2"/>
+  </symbol>
+</svg>
+
 <header>
-  <div class="wrap">
-    <a class="logo" href="/"><img src="/img/chegou-logo.svg" alt="Chegou" height="34"></a>
-    <a href="mailto:contato@k7.app.br">contato@k7.app.br</a>
+  <div>
+    <a href="/" aria-label="Chegou, página inicial"><img src="/img/chegou-logo.svg" alt="Chegou" height="34"></a>
+    <nav aria-label="Principal">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#seguranca">Segurança</a>
+      <a href="#painel">Painel</a>
+      <a href="#precos">Preços</a>
+      <a href="/app/">Entrar</a>
+    </nav>
+    <a class="btn" href="#testar">Testar grátis</a>
   </div>
 </header>
 
-<div class="hero">
-  <div class="wrap">
-    <h1>Chegou a encomenda? O morador fica sabendo na hora.</h1>
-    <p>O Chegou organiza as encomendas da portaria do condomínio. O porteiro tira uma foto do pacote, o sistema lê a etiqueta e o morador recebe um aviso no WhatsApp com a foto e o número da encomenda.</p>
-    <a class="btn" href="mailto:contato@k7.app.br?subject=Quero%20o%20Chegou%20no%20meu%20condom%C3%ADnio">Quero no meu condomínio</a>
-  </div>
-</div>
-
-<section>
-  <div class="wrap">
-    <h2>Como funciona</h2>
-    <div class="steps">
-      <div class="card"><b class="n">1</b><h3>Foto na portaria</h3><p>O porteiro fotografa a encomenda. O Chegou lê a etiqueta e identifica o apartamento.</p></div>
-      <div class="card"><b class="n">2</b><h3>Aviso no WhatsApp</h3><p>O morador recebe a foto e o número da encomenda pelo WhatsApp oficial do Chegou.</p></div>
-      <div class="card"><b class="n">3</b><h3>Retirada registrada</h3><p>Na retirada, a portaria confere o número da encomenda e o morador recebe a confirmação.</p></div>
+<main>
+<section class="faixa abertura">
+  <div>
+    <div class="fala">
+      <h1>Chegou encomenda? <br>O morador já&nbsp;sabe.</h1>
+      <p>O porteiro tira uma foto do pacote. O Chegou lê a etiqueta e avisa o morador no WhatsApp, com a foto e o número para retirar.</p>
+      <a class="btn" href="#testar">Testar grátis por 30 dias</a>
+      <small>Sem taxa de instalação. A partir de R$ 149 por mês.</small>
+    </div>
+    <div class="cena" role="img" aria-label="Pilha de caixas ao lado de um celular com o aviso do Chegou: foto da encomenda, dados da entrega e o número ENC-4827.">
+      <svg class="pilha" viewBox="0 0 520 560" aria-hidden="true">
+        <path d="M20 478 270 400 520 470 330 556Z" fill="#16181D" opacity=".2"/>
+        <use href="#caixa" x="210" y="270" width="210" height="210"/>
+        <use href="#caixa" x="20" y="298" width="230" height="230"/>
+        <use href="#caixa" x="170" y="376" width="170" height="170"/>
+        <use href="#caixa" x="62" y="152" width="176" height="176"/>
+        <use href="#caixa" x="96" y="52" width="118" height="118"/>
+      </svg>
+      <div class="celular" aria-hidden="true">
+        <div class="tela">
+          <div class="topo"><img src="/img/chegou-simbolo.svg" alt="" width="38" height="38"><div>Chegou<small>Avisos da portaria</small></div></div>
+          <div class="balao">
+            <svg viewBox="0 0 260 158"><path fill="#C9D0D8" d="M0 0h260v158H0z"/><path fill="#98A2AE" d="M0 112h260v46H0z"/><path d="M60 128 130 104 214 128 136 156Z" fill="#16181D" opacity=".25"/><use href="#caixa" x="62" y="8" width="142" height="142"/></svg>
+            <p>Olá, Beatriz! Chegou uma encomenda para o apto 302, bloco&nbsp;B.</p>
+            <p>Remetente: Loja Aurora<br>Recebida em: 22/12 às 14:24<br>Número da encomenda: <b>ENC-4827</b></p>
+            <time>14:24</time>
+            <span>Não é minha</span>
+          </div>
+          <div class="balao">
+            <p>A encomenda <b>ENC-4827</b>, do apto 302, bloco&nbsp;B, continua na portaria desde 22/12.</p>
+            <time>23/12, 14:30</time>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<section style="background:var(--bg)">
-  <div class="wrap">
-    <h2>Por que usar</h2>
-    <ul class="benefits">
-      <li><b>Portaria mais rápida:</b> nada de anotar no caderno, procurar telefone e mandar mensagem um por um.</li>
-      <li><b>Mais segurança:</b> cada encomenda tem um número e cada retirada fica registrada, com aviso ao morador.</li>
-      <li><b>Morador tranquilo:</b> recebe a foto do pacote assim que ele chega.</li>
-    </ul>
+<section class="faixa" id="como-funciona">
+  <h2>Uma foto resolve o que hoje toma tempo da portaria</h2>
+  <p class="sub">Sem anotar no caderno, procurar telefone ou escrever mensagem.</p>
+  <ol class="passos">
+    <li>
+      <h3>Fotografe a etiqueta</h3>
+      <p>O Chegou preenche apartamento, nome e loja. O porteiro só confere e registra.</p>
+      <div class="print"><img src="/img/tela-etiqueta.webp" width="624" height="1109" loading="lazy" alt="Tela da portaria com apartamento 302, bloco&nbsp;B, preenchidos pela leitura da etiqueta"></div>
+    </li>
+    <li>
+      <h3>O aviso sai sozinho</h3>
+      <p>O morador recebe a foto no WhatsApp. Se demorar para buscar, recebe um lembrete.</p>
+      <div class="print"><img src="/img/tela-portaria.webp" width="624" height="1109" loading="lazy" alt="Lista das encomendas que aguardam retirada, com foto, apartamento e botão Entregar"></div>
+    </li>
+    <li>
+      <h3>Entregue com o número</h3>
+      <p>O morador diz o número que recebeu. Se confere, a entrega fica registrada.</p>
+      <div class="print"><img src="/img/tela-entrega.webp" width="624" height="1109" loading="lazy" alt="Tela de entrega que pede o número recebido no WhatsApp do morador e o nome de quem retirou"></div>
+    </li>
+  </ol>
+  <p class="legenda">Telas do aplicativo com moradores e lojas de exemplo.</p>
+</section>
+
+<section class="faixa seguranca" id="seguranca">
+  <div class="duas">
+    <div>
+      <div class="numero"><span>Número da encomenda</span><b>ENC-4827</b><span>Só vai para o WhatsApp do morador</span></div>
+      <div class="balao">
+        <p>A encomenda <b>ENC-4827</b>, do apto 302, bloco&nbsp;B, foi retirada em 22/12 às 18:40 por Beatriz.</p>
+        <time>18:40</time>
+        <span>Não reconheço</span>
+      </div>
+      <p class="legenda">Exemplo de aviso de retirada.</p>
+    </div>
+    <div>
+      <h2>A encomenda certa na mão da pessoa certa</h2>
+      <ul class="fatos">
+        <li><b>O porteiro não vê o número</b>Quem informa é o morador, na hora de retirar.</li>
+        <li><b>Entrega sem número pede um motivo</b>A justificativa fica gravada junto com a entrega.</li>
+        <li><b>Toda retirada avisa o morador</b>Com data, hora e o nome de quem retirou.</li>
+        <li><b>Algo errado vira alerta</b>O morador toca em “Não é minha” ou “Não reconheço”, e o alerta fica aberto até a portaria resolver.</li>
+      </ul>
+    </div>
   </div>
 </section>
 
-<footer>
-  <div class="wrap">
-    <div>Chegou é um serviço de 66 232 023 RAPHAEL ISSAMU UMEMURA (K7 Soluções) · CNPJ 66.232.023/0001-30<br>Rua Nardina Rodrigues Johansen, 405, Maringá, PR, CEP 87005-002 · <a href="mailto:contato@k7.app.br">contato@k7.app.br</a></div>
-    <div><a href="/privacidade.html">Política de privacidade</a></div>
+<section class="faixa">
+  <h2>Bom para quem recebe, quem entrega e quem administra</h2>
+  <div class="quem">
+    <div><h3>Para a portaria</h3><ul>
+      <li>Registro com uma foto</li>
+      <li>Fotografe no celular e termine no computador, se preferir</li>
+      <li>Busca por apartamento, nome ou loja</li>
+    </ul></div>
+    <div><h3>Para o morador</h3><ul>
+      <li>Nada para instalar: chega no WhatsApp</li>
+      <li>Vê a foto do pacote antes de descer</li>
+      <li>Pode parar os avisos quando quiser</li>
+    </ul></div>
+    <div><h3>Para o síndico</h3><ul>
+      <li>Histórico de cada entrega, com quem entregou e quem retirou</li>
+      <li>Encomendas paradas à vista</li>
+      <li>Um login para cada porteiro</li>
+    </ul></div>
   </div>
+</section>
+
+<section class="faixa painel" id="painel">
+  <h2>O síndico abre o painel e vê a portaria inteira</h2>
+  <p class="sub">Quantas encomendas chegaram, quantas esperam retirada e há quanto tempo.</p>
+  <picture>
+    <source media="(max-width:600px)" srcset="/img/tela-painel-celular.webp" width="780" height="1184">
+    <img src="/img/tela-painel.webp" width="1600" height="1219" loading="lazy" alt="Painel do administrador com encomendas recebidas nos últimos 30 dias, na portaria agora, chegadas e entregues hoje">
+  </picture>
+  <p class="legenda">Painel com dados de exemplo.</p>
+  <div class="recursos">
+    <div><h3>Comece pela planilha</h3><p>Importe os moradores de uma vez, em CSV.</p></div>
+    <div><h3>Lembrete do seu jeito</h3><p>Escolha depois de quantas horas avisar de novo, ou desligue.</p></div>
+    <div><h3>Relatório de entregas</h3><p>Consulte por porteiro o que foi entregue, com ou sem número.</p></div>
+  </div>
+</section>
+
+<section class="faixa" id="precos">
+  <h2>Preço pelo tamanho do condomínio</h2>
+  <p class="sub">Os avisos no WhatsApp já estão incluídos. Teste por 30 dias grátis, sem taxa de instalação.</p>
+  <div class="planos">
+    <div class="plano"><h3>Até 50 apartamentos</h3><strong><sup>R$</sup>149</strong><p>por mês</p><p>Até <b>300 encomendas</b> por mês</p></div>
+    <div class="plano"><h3>De 51 a 150 apartamentos</h3><strong><sup>R$</sup>249</strong><p>por mês</p><p>Até <b>800 encomendas</b> por mês</p></div>
+    <div class="plano"><h3>De 151 a 300 apartamentos</h3><strong><sup>R$</sup>399</strong><p>por mês</p><p>Até <b>1.600 encomendas</b> por mês</p></div>
+  </div>
+  <div class="regras">
+    <p>Passou do limite no mês? Cada encomenda a mais custa <b>R$ 0,25</b>. Para condomínios com mais de 300 apartamentos, o preço é <b>sob consulta</b>.</p>
+    <a class="btn" href="#testar">Testar grátis por 30 dias</a>
+  </div>
+</section>
+
+<section class="faixa perguntas">
+  <h2>Perguntas frequentes</h2>
+  <div>
+    <details open><summary>O morador precisa instalar algum aplicativo?</summary><p>Não. Os avisos chegam no WhatsApp que ele já usa.</p></details>
+    <details><summary>O que a portaria precisa ter?</summary><p>Um celular com câmera e internet. Funciona em Android e iPhone. Quem prefere digitar no computador pode tirar a foto no celular e concluir por lá.</p></details>
+    <details><summary>E se a etiqueta estiver rasgada ou ilegível?</summary><p>O porteiro busca o morador pelo nome ou apartamento e registra normalmente. A leitura só sugere os dados, e tudo pode ser corrigido antes de registrar.</p></details>
+    <details><summary>As mensagens saem do WhatsApp do porteiro?</summary><p>Não. Saem do número do Chegou, pela plataforma oficial do WhatsApp para empresas.</p></details>
+    <details><summary>E se o morador não quiser receber avisos?</summary><p>Ele toca em “Parar avisos” ou responde SAIR, e o Chegou deixa de enviar. Para voltar, basta falar com a administração do condomínio.</p></details>
+    <details><summary>Quem mais recebe o aviso da minha encomenda?</summary><p>Quando o morador é identificado, só ele. Se não for, os moradores cadastrados naquele apartamento. O condomínio também pode escolher avisar sempre todos do apartamento.</p></details>
+  </div>
+</section>
+
+<section class="faixa final" id="testar">
+  <h2>Teste na sua portaria por 30 dias, de graça</h2>
+  <p>Conte quantos apartamentos tem o condomínio e a gente responde por <span style="white-space:nowrap">e-mail</span> com os próximos passos.</p>
+  <a class="btn" href="mailto:contato@k7.app.br?subject=Quero%20testar%20o%20Chegou&amp;body=Ol%C3%A1!%20Quero%20testar%20o%20Chegou%20por%2030%20dias.%0A%0ANome%20do%20condom%C3%ADnio%3A%20%0ACidade%3A%20%0AQuantidade%20de%20apartamentos%3A%20%0AMeu%20telefone%3A%20">Quero testar no meu condomínio</a>
+  <p class="email">Ou escreva para <a href="mailto:contato@k7.app.br">contato@k7.app.br</a></p>
+</section>
+</main>
+
+<footer>
+  <img src="/img/chegou-logo.svg" alt="Chegou" height="28">
+  <nav aria-label="Rodapé">
+    <a href="/app/">Entrar na portaria</a>
+    <a href="/admin/">Entrar na administração</a>
+    <a href="/privacidade.html">Política de privacidade</a>
+  </nav>
 </footer>
 </body>
 </html>

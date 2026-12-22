@@ -41,6 +41,8 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Respostas aos botões são texto livre (janela de 24h aberta pela resposta do morador, sem custo de modelo).
 
 ## Regras
+- Site público (`site/index.html`, `privacidade.html`): nunca mostrar nome de pessoa, razão social, CNPJ ou endereço (decisão do Raphael, 22/12/2026).
+  Só afirmar o que o produto já faz; telas e nomes são de exemplo e ficam identificados assim. `img/compartilhar.jpg` é a prévia do link.
 - Multi-tenant: toda query filtra `id_condominio`, que vem do JWT (nunca de cabeçalho ou corpo).
 - Morador com `optin_status = 'RECUSADO'` não recebe nada. `PENDENTE` recebe (o condomínio cadastrou).
 - Quem recebe os avisos (chegada, lembrete e retirada): só o morador da encomenda (`id_morador`), achado pelo nome na etiqueta ou
