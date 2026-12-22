@@ -33,6 +33,20 @@
 .selo.aviso { background: #FFF4E5; color: #8A4B00; }
 .selo.erro-selo { background: #FDECEC; color: var(--erro); }
 
+/* Moradores por bloco e apartamento */
+.bloco-titulo { margin: 22px 0 10px; }
+.bloco-titulo:first-child { margin-top: 4px; }
+.unidade { margin-bottom: 10px; background: #fff; border: 1px solid var(--line); border-radius: var(--raio); overflow: hidden; }
+.unidade-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; background: #FDF6F0; border-bottom: 1px solid var(--line); }
+.admin .unidade-topo h3 { margin: 0; }
+.unidade-topo .link { font-size: 14px; }
+.unidade ul { list-style: none; margin: 0; padding: 0; }
+.unidade li + li { border-top: 1px solid var(--line); }
+.linha-morador { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.linha-morador:hover { background: var(--bg); }
+.linha-morador:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.linha-morador .item-info > span { display: block; }
+
 .dlg-extras { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .perigo { color: var(--erro); }
 .situacao-texto { margin: -6px 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 15px; }
@@ -41,6 +55,22 @@
 .marcar { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; cursor: pointer; }
 .marcar input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; padding: 0; accent-color: var(--brand); }
 .marcar small { display: block; }
+
+.dlg-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.dlg-titulo h2 { margin: 0; }
+.btn-ajuda {
+  flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 18px; color: var(--brand-escuro); background: var(--bg); border: 1.5px solid var(--brand-claro);
+}
+.btn-ajuda[aria-expanded=true] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-ajuda:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.importar-ajuda { margin-bottom: 18px; padding: 14px 16px; font-size: 15px; background: var(--bg); border-radius: 12px; }
+.importar-ajuda ol { margin: 0; padding-left: 20px; }
+.importar-ajuda li + li { margin-top: 10px; }
+.importar-ajuda p { margin: 12px 0 0; color: var(--muted); }
+.importar-exemplo { overflow-x: auto; margin: 8px 0; }
+.importar-exemplo table { border-collapse: collapse; width: 100%; font-size: 14px; background: #fff; }
+.importar-exemplo th, .importar-exemplo td { padding: 6px 10px; text-align: left; white-space: nowrap; border: 1px solid var(--line); }
 
 .importar-resumo { margin: 0 0 12px; font-weight: 700; }
 .importar-linhas { list-style: none; margin: 0 0 16px; padding: 0; max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
@@ -72,4 +102,7 @@
   .detalhe img { flex: none; width: 100%; max-height: 240px; }
   .detalhe dl { width: 100%; }
 }
-@media (max-width: 385px) { .admin .abas a { font-size: 12px; } }
+@media (max-width: 385px) {
+  .admin .abas { overflow-x: auto; }
+  .admin .abas a { flex: 1 0 auto; font-size: 11px; letter-spacing: -.02em; }
+}

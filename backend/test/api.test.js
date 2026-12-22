@@ -585,4 +585,34 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
       assert.doesNotMatch(JSON.stringify(r.data), /ENC-\d|"numero"/);
     }
   });
+
+  await t.test('avisa só o morador da encomenda; sem ele ou com avisar_todos, todos do apartamento', async () => {
+    const novo = async (nome, whatsapp) => (await api('POST', '/api/moradores', {
+      token: admin, json: { nome, whatsapp, apartamento: '77', bloco: 'C', enviar_boas_vindas: false },
+    })).data.morador;
+    const iara = await novo('Iara Reis', '44977770001');
+    const joel = await novo('Joel Reis', '44977770002');
+    const registrar = async (campos) => (await api('POST', '/api/encomendas', { token: porteiro, form: fotoForm(campos) })).data;
+    const avisados = (r) => r.avisos.map((a) => a.id_morador).sort((a, b) => a - b);
+    const entregar = (r) => api('POST', `/api/encomendas/${r.encomenda.id_encomenda}/entrega`, {
+      token: porteiro, json: { sem_codigo: true, justificativa: 'Sem celular', retirado_por: 'Joel' },
+    });
+
+    const daIara = await registrar({ id_morador: iara.id_morador });
+    assert.deepEqual([daIara.encomenda.apartamento, daIara.encomenda.bloco], ['77', 'C']);
+    assert.deepEqual(avisados(daIara), [iara.id_morador]);
+    assert.deepEqual(avisados((await entregar(daIara)).data), [iara.id_morador]);
+    assert.deepEqual(avisados(await registrar({ apartamento: '77', bloco: 'C' })), [iara.id_morador, joel.id_morador]);
+
+    const ajustar = (token, avisar_todos) => api('PUT', '/api/condominio', { token, json: { avisar_todos } });
+    assert.equal((await ajustar(porteiro, true)).status, 403);
+    assert.equal((await ajustar(admin, 'sim')).status, 400);
+    assert.equal((await ajustar(admin, true)).data.condominio.avisar_todos, true);
+    assert.deepEqual(avisados(await registrar({ id_morador: iara.id_morador })), [iara.id_morador, joel.id_morador]);
+    assert.equal((await ajustar(admin, false)).data.condominio.avisar_todos, false);
+
+    // Quem pediu para parar não recebe, e o vizinho de apartamento não é avisado no lugar
+    await pool.query(`UPDATE moradores SET optin_status = 'RECUSADO' WHERE id_morador = $1`, [iara.id_morador]);
+    assert.deepEqual(avisados(await registrar({ id_morador: iara.id_morador })), []);
+  });
 });

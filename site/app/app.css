@@ -152,6 +152,10 @@ input.lido { background: #F3FAF6; border-color: #BFE3CD; }
 .sugestoes li.nada { color: var(--muted); cursor: default; background: none; }
 
 .destinos { margin: -6px 0 16px; padding: 10px 12px; border-radius: 10px; font-size: 15px; background: #fff; border: 1px solid var(--line); }
+.destinos-opcoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.destinos-opcoes button { padding: 8px 14px; font: inherit; font-weight: 600; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer; }
+.destinos-opcoes button[aria-pressed=true] { border-color: var(--brand); background: #FFF0E6; }
+.destinos-opcoes button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .destinos.aviso { background: #FFF4E5; border-color: #F7D7A8; }
 
 /* Resultado */

@@ -9,8 +9,8 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/app/app.css?v=6">
-<link rel="stylesheet" href="/admin/admin.css?v=2">
+<link rel="stylesheet" href="/app/app.css?v=7">
+<link rel="stylesheet" href="/admin/admin.css?v=3">
 </head>
 <body class="admin">
 
@@ -84,7 +84,7 @@
       </select>
     </div>
     <p class="vazio" id="moradores-vazio" hidden></p>
-    <ul class="lista" id="lista-moradores"></ul>
+    <div id="lista-moradores"></div>
     <button type="button" class="btn btn-sec mais" id="moradores-mais" hidden>Mostrar mais</button>
   </main>
 
@@ -168,6 +168,7 @@
       <label>Nome do condomínio <small>(aparece nas mensagens)</small>
         <input name="nome" autocomplete="off" maxlength="120" required>
       </label>
+      <label class="marcar"><input type="checkbox" name="avisar_todos"> <span>Avisar sempre todos os moradores do apartamento <small>Desligado, o aviso vai só para o morador da encomenda. Se a portaria souber só o apartamento, vai para todos dele.</small></span></label>
       <label class="marcar"><input type="checkbox" name="lembrete" id="lembrete-ligado"> Lembrar o morador da encomenda parada</label>
       <div class="linha" id="lembrete-campos">
         <label>Depois de quantas horas
@@ -246,7 +247,27 @@
 
 <!-- Importar planilha -->
 <dialog id="dlg-importar" class="dlg-largo" aria-labelledby="importar-titulo">
-  <h2 id="importar-titulo" tabindex="-1" autofocus>Importar moradores</h2>
+  <div class="dlg-titulo">
+    <h2 id="importar-titulo" tabindex="-1" autofocus>Importar moradores</h2>
+    <button type="button" class="btn-ajuda" id="btn-ajuda-importar" aria-label="Como importar" title="Como importar" aria-expanded="false" aria-controls="importar-ajuda">?</button>
+  </div>
+  <section class="importar-ajuda" id="importar-ajuda" aria-label="Como importar" hidden>
+    <ol>
+      <li><b>Monte a planilha</b> com estes títulos na primeira linha. O bloco é opcional e o WhatsApp precisa ter DDD.
+        <div class="importar-exemplo"><table>
+          <thead><tr><th>nome</th><th>apartamento</th><th>bloco</th><th>whatsapp</th></tr></thead>
+          <tbody>
+            <tr><td>Ana Souza</td><td>402</td><td>B</td><td>(44) 99999-9999</td></tr>
+            <tr><td>Pedro Souza</td><td>402</td><td>B</td><td>(44) 98888-7777</td></tr>
+          </tbody>
+        </table></div>
+        Mais de um morador no mesmo apartamento? Use uma linha para cada um, como no exemplo. Escreva o apartamento e o bloco sempre iguais.</li>
+      <li><b>Salve como CSV.</b> No Excel: Arquivo, Salvar como, <b>CSV UTF-8</b>. No Google Planilhas: Arquivo, Fazer download, <b>CSV</b>.</li>
+      <li><b>Escolha o arquivo aqui.</b> Nada é gravado ainda: você vê quantos são novos e quais linhas têm erro ou já estão cadastradas.</li>
+      <li><b>Confirme em Cadastrar.</b> Com a opção de envio marcada, cada morador novo recebe uma mensagem de verdade no WhatsApp. Deixe a página aberta até terminar.</li>
+    </ol>
+    <p>Pode importar a mesma planilha de novo: quem já está cadastrado não se repete. O limite é de 2.000 linhas por arquivo.</p>
+  </section>
   <div id="importar-escolher">
     <p>Use uma planilha salva como <b>CSV</b>, com os títulos <b>nome, apartamento, bloco</b> e <b>whatsapp</b> na primeira linha.</p>
     <p><button type="button" class="link" id="btn-modelo-csv">Baixar planilha modelo</button></p>
@@ -284,6 +305,6 @@
 
 <script src="/app/comum.js?v=5"></script>
 <script src="/admin/csv.js?v=1"></script>
-<script src="/admin/admin.js?v=2"></script>
+<script src="/admin/admin.js?v=3"></script>
 </body>
 </html>
