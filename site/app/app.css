@@ -110,6 +110,15 @@ body.celular .so-computador, body:not(.celular) .so-celular { display: none !imp
 .ou { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: var(--muted); font-size: 14px; }
 .ou::before, .ou::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 
+/* Leitura da etiqueta */
+.leitura { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; font-size: 15px; background: #fff; border: 1px solid var(--line); }
+.leitura.ok { color: var(--ok); background: #E8F6EE; border-color: #BFE3CD; }
+.leitura.aviso { background: #FFF4E5; border-color: #F7D7A8; }
+.leitura.lendo::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border: 2px solid var(--brand); border-right-color: transparent; border-radius: 50%; animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .leitura.lendo::before { animation: none; } }
+input.lido { background: #F3FAF6; border-color: #BFE3CD; }
+
 /* Busca de morador */
 .busca-morador { position: relative; }
 .sugestoes { position: absolute; z-index: 4; left: 0; right: 0; top: calc(100% - 8px); list-style: none; margin: 0; padding: 4px; max-height: 280px; overflow-y: auto; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(22, 24, 29, .14); }

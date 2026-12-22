@@ -68,3 +68,24 @@ test('ações das respostas do morador', () => {
   assert.equal(extrairAcao({ type: 'text', text: { body: 'obrigado, vou sair agora pra buscar' } }), null);
   assert.equal(extrairAcao({ type: 'button', button: { payload: 'DROP:1' } }), null);
 });
+
+test('etiqueta: acha a unidade no cadastro e avisa quando há dúvida', () => {
+  const { casarMorador } = require('../src/utils/casarMorador');
+  const moradores = [
+    { nome: 'Raphael Issamu Umemura', apartamento: '101', bloco: null },
+    { nome: 'Ana Souza', apartamento: '402', bloco: 'A' },
+    { nome: 'João da Silva Lima', apartamento: '402', bloco: 'B' },
+  ];
+  const casar = (destinatario, apartamento = '', bloco = '') => casarMorador(moradores, { destinatario, apartamento, bloco });
+  assert.deepEqual(casar('Raphael Umemura', 'Apto 101'), { apartamento: '101', bloco: '', aviso: null });
+  assert.deepEqual(casar('Maria', '0101'), { apartamento: '101', bloco: '', aviso: null }); // parente ou visita: vale o apto
+  assert.deepEqual(casar('Outra Pessoa', '402', 'Bloco b'), { apartamento: '402', bloco: 'B', aviso: null });
+  assert.deepEqual(casar('JOAO LIMA', '402'), { apartamento: '402', bloco: 'B', aviso: null }); // o nome decide o bloco
+  assert.match(casar('Outra Pessoa', '402').aviso, /mais de um bloco/);
+  assert.match(casar('Ana Souza', '101').aviso, /cadastrado no apto 402, bloco A/);
+  assert.equal(casar('Ana Souza', '101').apartamento, '101');
+  assert.equal(casar('Ana Souza').apartamento, '402');
+  assert.match(casar('Ana Souza').aviso, /não mostra o apartamento/);
+  assert.equal(casar('Ana').apartamento, ''); // só o primeiro nome não basta
+  assert.equal(casar('Fulano de Tal', '999').apartamento, '999');
+});

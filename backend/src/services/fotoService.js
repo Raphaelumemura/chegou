@@ -33,4 +33,4 @@ async function apagarFoto(rel) {
   if (abs) await fs.rm(abs, { force: true });
 }
 
-module.exports = { salvarFoto, enviarFoto, apagarFoto };
+module.exports = { salvarFoto, caminhoDaFoto, enviarFoto, apagarFoto };

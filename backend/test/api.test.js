@@ -232,14 +232,77 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     assert.equal((await api('POST', '/api/encomendas', { token: outro, json: { id_foto: f1.id_foto, apartamento: '1' } })).status, 409);
     assert.equal((await api('GET', `/api/fotos/${f1.id_foto}/imagem`, { token: porteiro })).status, 200);
 
-    const dados = { id_foto: f1.id_foto, apartamento: '909' };
+    const dados = { id_foto: f1.id_foto, apartamento: '909', codigo_rastreio: 'EV1BR' };
     const rs = await Promise.all([1, 2].map(() => api('POST', '/api/encomendas', { token: porteiro, json: dados })));
     assert.deepEqual(rs.map((r) => r.status).sort(), [201, 409]);
     const criada = rs.find((r) => r.status === 201).data.encomenda;
+    assert.equal(criada.codigo_rastreio, 'EV1BR');
     assert.equal((await api('GET', `/api/encomendas/${criada.id_encomenda}/foto`, { token: porteiro })).status, 200);
     assert.equal((await api('DELETE', `/api/fotos/${f1.id_foto}`, { token: porteiro })).status, 404);
     assert.equal((await api('DELETE', `/api/fotos/${f2.id_foto}`, { token: porteiro })).status, 200);
     assert.deepEqual(await fila(porteiro), []);
+  });
+
+  await t.test('leitura da etiqueta: sugere a unidade do cadastro, não paga duas vezes e nunca trava o registro', async () => {
+    const f = global.fetch;
+    const pedidos = [];
+    let resposta;
+    global.fetch = async (url, opts) => {
+      if (!String(url).startsWith('https://api.anthropic.com/')) return f(url, opts);
+      pedidos.push(JSON.parse(opts.body));
+      return resposta();
+    };
+    const lida = (campos, stop = 'end_turn') => () => new Response(JSON.stringify({
+      id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: stop, usage: { input_tokens: 1, output_tokens: 1 },
+      content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: JSON.stringify(campos) }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const foto = (n) => {
+      const form = new FormData();
+      form.append('foto', new Blob([Buffer.from([0xff, 0xd8, 0xff, n])], { type: 'image/jpeg' }), 'e.jpg');
+      return form;
+    };
+    const ler = (n, token = porteiro) => api('POST', '/api/etiquetas/ler', { token, form: foto(n) });
+    const vazio = { destinatario: '', apartamento: '', bloco: '', remetente: '', transportadora: '', codigo_rastreio: '' };
+    try {
+      delete process.env.ANTHROPIC_API_KEY;
+      assert.equal((await ler(1)).data.motivo, 'DESLIGADA');
+      assert.equal(pedidos.length, 0);
+
+      process.env.ANTHROPIC_API_KEY = 'chave-teste';
+      resposta = lida({ ...vazio, destinatario: 'Ana Souza', apartamento: 'Apto 402', remetente: 'Loja', codigo_rastreio: 'EV 482 710 355 BR' });
+      const r = await ler(1);
+      assert.equal(r.data.leitura.apartamento, '402');
+      assert.equal(r.data.leitura.codigo_rastreio, 'EV482710355BR');
+      assert.equal(pedidos[0].model, 'claude-haiku-5-5');
+      assert.equal(pedidos[0].messages[0].content[0].source.media_type, 'image/jpeg');
+      assert.ok(!JSON.stringify(pedidos[0]).includes('Beto')); // o cadastro não sai do servidor
+      await ler(1);
+      assert.equal(pedidos.length, 1); // mesma foto: não chama de novo
+
+      // Foto da fila: lida ao chegar do celular, o computador reaproveita
+      const { id_foto } = (await api('POST', '/api/fotos', { token: porteiro, form: foto(2) })).data.foto;
+      const daFila = await api('POST', '/api/etiquetas/ler', { token: porteiro, json: { id_foto } });
+      assert.equal(daFila.data.leitura.destinatario, 'Ana Souza');
+      assert.equal(pedidos.length, 2);
+      assert.equal((await api('POST', '/api/etiquetas/ler', { token: outro, json: { id_foto } })).status, 404);
+      await api('DELETE', `/api/fotos/${id_foto}`, { token: porteiro });
+
+      resposta = lida(vazio);
+      assert.equal((await ler(3)).data.motivo, 'ILEGIVEL');
+      resposta = lida(vazio, 'refusal');
+      assert.equal((await ler(4)).data.motivo, 'FALHOU');
+      resposta = () => new Response(JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'x' } }), { status: 401 });
+      const falha = await ler(5);
+      assert.equal(falha.status, 200);
+      assert.equal(falha.data.motivo, 'FALHOU');
+
+      process.env.LEITURA_MAX_DIA = '0';
+      assert.equal((await ler(6)).data.motivo, 'LIMITE');
+    } finally {
+      global.fetch = f;
+      delete process.env.ANTHROPIC_API_KEY;
+      delete process.env.LEITURA_MAX_DIA;
+    }
   });
 
   await t.test('lembrete sai depois das horas configuradas, até o máximo', async () => {

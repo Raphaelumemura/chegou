@@ -79,6 +79,7 @@ async function create(req, res) {
     encomenda = await criarComNumero(req.idCondominio, {
       id_morador: idMorador, bloco, apartamento,
       destinatario: b.destinatario, remetente: b.remetente, transportadora: b.transportadora,
+      codigo_rastreio: b.codigo_rastreio,
       foto_path, id_usuario_recebeu: req.user.id_usuario,
     });
   } finally {

@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="stylesheet" href="/app/app.css?v=2">
+<link rel="stylesheet" href="/app/app.css?v=3">
 </head>
 <body>
 
@@ -79,6 +79,7 @@
       </div>
 
       <div class="col-dados">
+      <p class="leitura" id="leitura" role="status" hidden></p>
       <div class="busca-morador">
         <label>Buscar morador <small>(nome ou apartamento)</small>
           <input type="search" id="busca-morador" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list">
@@ -102,6 +103,14 @@
       <label>Nome na etiqueta <small>(opcional)</small>
         <input name="destinatario" autocomplete="off">
       </label>
+      <div class="linha">
+        <label>Transportadora <small>(opcional)</small>
+          <input name="transportadora" autocomplete="off">
+        </label>
+        <label>Rastreio <small>(opcional)</small>
+          <input name="codigo_rastreio" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </label>
+      </div>
 
       <p class="erro" id="encomenda-erro" role="alert" hidden></p>
       <button type="submit" class="btn btn-grande" id="btn-registrar">Registrar e avisar</button>
@@ -155,6 +164,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="/app/app.js?v=2"></script>
+<script src="/app/app.js?v=3"></script>
 </body>
 </html>

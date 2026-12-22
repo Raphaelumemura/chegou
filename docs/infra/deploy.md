@@ -61,3 +61,10 @@ certbot --nginx -d chegou.k7.app.br
    token de verificação = `META_WEBHOOK_VERIFY_TOKEN`; assinar o campo **messages**.
 4. Conferir os modelos aprovados com `node scripts/meta-modelos.js` e comparar a ordem das variáveis
    com `src/services/templates.js`.
+
+## 6. Leitura da etiqueta (API da Anthropic)
+1. Crie uma chave no [Claude Console](https://platform.claude.com/) só para o Chegou e defina um limite de gasto mensal.
+2. No `.env`: `ANTHROPIC_API_KEY=...` (e, se quiser, `LEITURA_MODELO` e `LEITURA_MAX_DIA`; ver `.env.example`).
+3. `pm2 restart chegou --update-env`. Cada leitura aparece no log com o prefixo `[LEITURA]`, com o tempo e os tokens usados.
+
+Sem a chave, o app funciona igual e o porteiro preenche à mão.

@@ -240,7 +240,66 @@
     $('btn-descartar-foto').hidden = idFila === null;
     $('mandar-computador').hidden = !blob || idFila !== null;
     marcarFila();
+    lerEtiqueta();
   }
+
+  // ---------- Leitura da etiqueta ----------
+  const CAMPOS_LIDOS = ['apartamento', 'bloco', 'remetente', 'destinatario', 'transportadora', 'codigo_rastreio'];
+  const digitados = new Set(); // o que o porteiro digitou nunca é trocado pela leitura
+  let leituraSeq = 0;
+
+  function mostrarLeitura(msg, classe = '') {
+    const p = $('leitura');
+    p.textContent = msg;
+    p.className = `leitura ${classe}`;
+    p.hidden = !msg;
+  }
+
+  /** Preenche só o que ainda não foi digitado. Sem valor, limpa o que veio da foto anterior. */
+  function preencherLido(leitura) {
+    const f = $('form-encomenda');
+    // Apartamento e bloco andam juntos: se um foi digitado, a leitura não mexe no outro.
+    const unidadeDigitada = digitados.has('apartamento') || digitados.has('bloco');
+    let preencheu = false;
+    for (const campo of CAMPOS_LIDOS) {
+      if (digitados.has(campo) || (unidadeDigitada && (campo === 'apartamento' || campo === 'bloco'))) continue;
+      const valor = leitura?.[campo] || '';
+      f[campo].value = valor;
+      f[campo].classList.toggle('lido', Boolean(valor));
+      if (valor) preencheu = true;
+    }
+    atualizarDestinos();
+    return preencheu;
+  }
+
+  async function lerEtiqueta() {
+    const seq = ++leituraSeq;
+    mostrarLeitura('');
+    preencherLido(null);
+    if (!fotoBlob) return;
+    const form = new FormData();
+    if (fotoFila !== null) form.append('id_foto', String(fotoFila));
+    else form.append('foto', fotoBlob, fotoBlob.type === 'image/png' ? 'encomenda.png' : 'encomenda.jpg');
+    mostrarLeitura('Lendo a etiqueta…', 'lendo');
+    let r;
+    try { r = await api('/etiquetas/ler', { method: 'POST', form }); } catch { r = { leitura: null, motivo: 'FALHOU' }; }
+    if (seq !== leituraSeq) return; // a foto já é outra
+    if (r.leitura) {
+      const preencheu = preencherLido(r.leitura);
+      if (r.aviso && !digitados.has('apartamento')) mostrarLeitura(r.aviso, 'aviso');
+      else if (preencheu) mostrarLeitura('Preenchido pela etiqueta. Confira antes de registrar.', 'ok');
+      else mostrarLeitura('');
+    } else if (r.motivo === 'DESLIGADA') mostrarLeitura('');
+    else if (r.motivo === 'LIMITE') mostrarLeitura('O limite de leituras de hoje acabou. Preencha à mão.', 'aviso');
+    else mostrarLeitura('Não consegui ler a etiqueta. Preencha à mão ou tire outra foto.', 'aviso');
+  }
+
+  $('form-encomenda').addEventListener('input', (ev) => {
+    if (!CAMPOS_LIDOS.includes(ev.target.name)) return;
+    if (ev.target.value) digitados.add(ev.target.name);
+    else digitados.delete(ev.target.name);
+    ev.target.classList.remove('lido');
+  });
 
   // ---------- Fotos do celular ----------
   $('btn-mandar').addEventListener('click', async (ev) => {
@@ -311,6 +370,8 @@
     if (!url) return toast('Foto indisponível.');
     const blob = await (await fetch(url)).blob();
     if (seq !== escolhaSeq || enviando || !fila.some((f) => f.id_foto === id)) return;
+    if (id === fotoFila) return;
+    if (fotoBlob) limparFormulario(); // o que estava preenchido era da outra encomenda
     usarFoto(blob, id);
     if (celular.matches) window.scrollTo(0, 0);
   }
@@ -367,7 +428,9 @@
     const f = $('form-encomenda');
     f.apartamento.value = m.apartamento;
     f.bloco.value = m.bloco || '';
-    f.destinatario.value = m.nome;
+    if (!f.destinatario.value) f.destinatario.value = m.nome;
+    ['apartamento', 'bloco'].forEach((c) => { digitados.add(c); f[c].classList.remove('lido'); });
+    if ($('leitura').classList.contains('aviso')) mostrarLeitura('');
     $('busca-morador').value = '';
     fecharSugestoes();
     atualizarDestinos();
@@ -429,6 +492,7 @@
   function limparFormulario() {
     const f = $('form-encomenda');
     f.reset();
+    digitados.clear();
     usarFoto(null, null);
     fecharSugestoes();
     clearTimeout(destinosTimer);
@@ -448,7 +512,7 @@
     const form = new FormData();
     if (fotoFila !== null) form.append('id_foto', String(fotoFila));
     else form.append('foto', fotoBlob, fotoBlob.type === 'image/png' ? 'encomenda.png' : 'encomenda.jpg');
-    for (const campo of ['apartamento', 'bloco', 'remetente', 'destinatario']) {
+    for (const campo of CAMPOS_LIDOS) {
       let v = f[campo].value.trim();
       if (campo === 'bloco') v = blocoCadastrado(f.apartamento.value.trim(), v);
       if (v) form.append(campo, v);
@@ -520,7 +584,7 @@
     const termo = $('busca').value.trim().toLowerCase();
     const filtradas = encomendas.filter((e) => {
       if (!termo) return true;
-      return [e.numero, e.apartamento, e.bloco, e.morador_nome, e.destinatario, e.remetente]
+      return [e.numero, e.apartamento, e.bloco, e.morador_nome, e.destinatario, e.remetente, e.codigo_rastreio]
         .some((v) => v && String(v).toLowerCase().includes(termo));
     });
     $('total-aguardando').textContent = encomendas.length ? `(${encomendas.length})` : '';
@@ -534,7 +598,7 @@
     const fotoBtn = el('button', { type: 'button', class: 'item-foto', 'aria-label': 'Ampliar foto', onclick: () => ampliar(e.id_encomenda) }, img);
 
     const nome = e.morador_nome || e.destinatario;
-    const meta = [nome, e.remetente].filter(Boolean).join(' · ');
+    const meta = [nome, e.remetente || e.transportadora].filter(Boolean).join(' · ');
     const info = el('div', { class: 'item-info' },
       el('div', { class: 'item-num', text: e.numero }),
       el('div', { class: 'item-apto', text: unidade(e) }),
