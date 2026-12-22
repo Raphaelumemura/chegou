@@ -45,6 +45,7 @@ input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px r
 .btn-sec { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
 .btn-sec:hover { background: var(--bg); }
 .link { background: none; border: 0; padding: 4px; font: inherit; color: var(--brand-escuro); font-weight: 600; cursor: pointer; }
+a.link { text-decoration: none; }
 
 .erro { color: var(--erro); background: #FDECEC; border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; font-size: 15px; }
 .sucesso { color: var(--ok); background: #E8F6EE; border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; font-size: 15px; }

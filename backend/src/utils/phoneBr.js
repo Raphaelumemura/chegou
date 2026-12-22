@@ -30,8 +30,9 @@ function phoneVariants(v) {
   return [...out];
 }
 
+/** Todo celular tem DDD + 9 + 8 dígitos. Em São Paulo, o que vem depois do 9 também pode ser 1 a 5 (11 95432-1234). */
 function isValidBrMobile(v) {
-  return isBrMobileWith9(canonicalPhone(v));
+  return /^55[1-9][1-9]9\d{8}$/.test(canonicalPhone(v));
 }
 
 module.exports = { canonicalPhone, phoneVariants, isValidBrMobile };

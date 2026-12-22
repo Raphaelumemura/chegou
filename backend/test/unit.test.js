@@ -12,6 +12,8 @@ test('telefone: aceita formatos digitados e grava com o 9', () => {
   assert.equal(canonicalPhone('554491435168'), '5544991435168');
   assert.deepEqual(phoneVariants('5544991435168').sort(), ['554491435168', '5544991435168']);
   assert.equal(isValidBrMobile('44 99143-5168'), true);
+  assert.ok(isValidBrMobile('(11) 95432-1234'));
+  assert.ok(!isValidBrMobile('(11) 5432-1234'));
   assert.equal(isValidBrMobile('44 3025-1234'), false);
 });
 
@@ -88,4 +90,20 @@ test('etiqueta: acha a unidade no cadastro e avisa quando há dúvida', () => {
   assert.match(casar('Ana Souza').aviso, /não mostra o apartamento/);
   assert.equal(casar('Ana').apartamento, ''); // só o primeiro nome não basta
   assert.equal(casar('Fulano de Tal', '999').apartamento, '999');
+});
+
+test('planilha de moradores: Excel (;, Windows-1252), Google (vírgula, aspas) e erros claros', () => {
+  const { decodificar, lerMoradores } = require('../../site/admin/csv.js');
+  const excel = Buffer.from('Nome;Apto;Torre;Celular\r\nJo\xe3o;402;B;(44) 99999-0001\r\n;;;\r\nAna;7;;44999990002', 'latin1');
+  assert.deepEqual(lerMoradores(decodificar(excel)), [
+    { linha: 2, nome: 'João', apartamento: '402', bloco: 'B', whatsapp: '(44) 99999-0001' },
+    { linha: 4, nome: 'Ana', apartamento: '7', bloco: '', whatsapp: '44999990002' },
+  ]);
+  const google = Buffer.from('\uFEFF\nWhatsApp,Nome do morador,Unidade\n44999990001,"Souza, ""Zé""",12\n');
+  assert.deepEqual(lerMoradores(decodificar(google)), [
+    { linha: 3, nome: 'Souza, "Zé"', apartamento: '12', bloco: '', whatsapp: '44999990001' },
+  ]);
+  assert.throws(() => lerMoradores('nome;bloco\nAna;B'), /apartamento, whatsapp/);
+  assert.throws(() => lerMoradores('nome;apto;whatsapp\n'), /só tem os títulos/);
+  assert.throws(() => decodificar(Buffer.from('PK\x03\x04')), /CSV/);
 });

@@ -22,13 +22,13 @@ async function criarComNumero(idCondominio, dados) {
 async function list(req, res) {
   const status = req.query.status && STATUS.includes(req.query.status) ? req.query.status : undefined;
   const rows = await encomendasRepo.list(req.idCondominio, {
-    status, apartamento: req.query.apartamento, limit: req.query.limit, offset: req.query.offset,
+    status, apartamento: req.query.apartamento, busca: String(req.query.busca || '').trim(), limit: req.query.limit, offset: req.query.offset,
   });
   return res.json({ ok: true, encomendas: rows });
 }
 
 async function get(req, res) {
-  const enc = await encomendasRepo.getById(req.idCondominio, Number(req.params.id));
+  const enc = await encomendasRepo.getDetalhe(req.idCondominio, Number(req.params.id));
   if (!enc) return res.status(404).json({ ok: false, error: 'Encomenda não encontrada.' });
   const mensagens = await mensagensRepo.listByEncomenda(req.idCondominio, enc.id_encomenda);
   return res.json({ ok: true, encomenda: enc, mensagens });

@@ -9,12 +9,15 @@ services → repositories, deploy por FTP no mesmo VPS.
 ```
 site/                     página pública (estática) de chegou.k7.app.br
 site/app/                 app da portaria em /app/ (JS puro, sem build): login, registrar com foto, aguardando, baixa por ENC-xxxx e alertas
+site/app/comum.js         sessão, API, fotos e cartão de alerta: usado por /app/ e /admin/ (mudou? suba o ?v= nos dois index.html)
+site/admin/               administração do condomínio em /admin/: moradores (com CSV), porteiros, encomendas, alertas e ajustes
 backend/src/
   app.js, server.js       Express (porta 3025) + rotina de lembrete
   db/migrate.js           npm run migrate (controla o que já rodou em schema_migrations)
   db/migrations/*.sql
   middlewares/authMiddleware.js   JWT; o condomínio (tenant) vem SEMPRE do token
   services/metaService.js         Graph API: sendTemplate, sendText, uploadMedia, verifySignature
+  services/moradoresService.js    regras do cadastro: repetidos, escrita da unidade, recusa que vale para o número, importação
   services/templates.js           os 4 modelos aprovados e a ordem das variáveis
   services/notificacaoService.js  envia e registra em `mensagens`
   services/webhookService.js      status (ENVIADA/ENTREGUE/LIDA/FALHOU) e botões dos moradores
@@ -46,6 +49,12 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Alerta do morador fica aberto até a portaria marcar como resolvido (`alerta_resolvido_em`); uma nova resposta reabre.
 - Leitura da etiqueta: `POST /api/etiquetas/ler` só sugere; o porteiro confere e pode mudar tudo, e o que ele digitou nunca é trocado.
   Sem `ANTHROPIC_API_KEY`, ou se falhar, o registro segue à mão. Os nomes dos moradores não vão para a API. Modelo em `LEITURA_MODELO`.
+- Sessão: cada chamada confere no banco se o usuário e o condomínio estão ativos; trocar a senha derruba as sessões abertas.
+- O admin cadastra e altera só porteiros do próprio condomínio (`/api/porteiros`); administradores são criados por `scripts/criar-condominio.js`.
+- Recusa vale para o número: recadastrar, importar ou trocar para um número `RECUSADO` no condomínio mantém `RECUSADO`. Só volta pelo
+  botão do WhatsApp ou por `POST /api/moradores/:id/voltar-avisos` (a pedido do morador). Trocar o número volta para `PENDENTE`.
+- Importação (`POST /api/moradores/importar`, com `simular`) nunca envia mensagem; a tela envia o cadastro_morador um a um depois.
+- Futuro painel de vários condomínios: papel novo, com rotas próprias. As rotas atuais continuam com o condomínio do token.
 - Logs com prefixo `[LEITURA*]`, `[META_*]`, `[LEMBRETE]`, `[API_ERROR]`.
 
 ## Comandos
@@ -57,5 +66,6 @@ DB_HOST=... DB_NAME=chegou_test DB_USER=... npm test   # teste de ponta a ponta 
 ```
 
 ## Falta
-- Painel do admin (moradores, lembrete) no /app.
+- Painel para gerenciar vários condomínios.
+- Corrigir o apartamento de uma encomenda com "Não é minha".
 - Deploy: DNS, nginx, PM2 e ativação na Meta — passo a passo em `docs/infra/deploy.md`.

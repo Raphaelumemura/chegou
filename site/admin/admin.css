@@ -1,0 +1,89 @@
+/* Administração: completa o /app/app.css, que traz cores, botões, campos, topo e listas. */
+.admin .conteudo { max-width: 860px; }
+.admin h1 { margin-bottom: 14px; }
+.admin h3 { font-size: 16px; margin: 20px 0 8px; }
+.total { color: var(--muted); font-weight: 600; }
+.centro { display: block; margin: 14px auto 0; }
+.login-card a.btn { text-decoration: none; }
+select {
+  padding: 9px 12px; font: inherit; font-size: 15px; color: var(--ink);
+  background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+}
+select:focus-visible, .linha-clicavel:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.titulo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.titulo h1 { margin: 6px 0 0; }
+.acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.titulo .btn { padding: 10px 16px; font-size: 15px; }
+.filtros { display: flex; gap: 10px; margin-bottom: 14px; }
+.filtros input { flex: 1; min-width: 0; margin: 0; padding: 9px 12px; font-size: 15px; }
+.mais { display: flex; margin: 16px auto 0; }
+
+.envio { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; padding: 12px 16px; }
+.envio p { margin: 0; }
+.envio .btn { flex: none; padding: 9px 14px; font-size: 15px; }
+
+/* Linhas das listas */
+.linha-clicavel {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; text-align: left;
+  font: inherit; color: inherit; cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: var(--raio);
+}
+.linha-clicavel:hover { border-color: var(--brand-claro); }
+.linha-clicavel .item-foto { flex-basis: 56px; width: 56px; height: 56px; cursor: inherit; }
+.linha-clicavel .item-info > span { display: block; }
+.item-nome { font-weight: 700; overflow-wrap: anywhere; }
+.selo { flex: none; font-size: 13px; font-weight: 700; border-radius: 6px; padding: 3px 8px; background: #F1EEEB; color: var(--muted); }
+.selo.ok { background: #E8F6EE; color: #17693A; }
+.selo.aviso { background: #FFF4E5; color: #8A4B00; }
+.selo.erro-selo { background: #FDECEC; color: var(--erro); }
+
+/* Janelas */
+dialog {
+  width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 22px;
+  color: var(--ink); border: 0; border-radius: 18px; box-shadow: 0 20px 60px rgba(22, 24, 29, .3);
+}
+dialog.dlg-largo { width: min(640px, calc(100vw - 24px)); }
+dialog::backdrop { background: rgba(22, 24, 29, .5); }
+/* O título recebe o foco ao abrir: a janela começa do topo e o celular não abre o teclado sozinho */
+dialog h2 { margin-bottom: 16px; outline: none; }
+.dlg-botoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.dlg-extras { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.perigo { color: var(--erro); }
+.situacao-texto { margin: -6px 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 15px; }
+.ajuda-form { margin: 0 0 14px; }
+.gerar { display: block; margin: -8px 0 8px; padding-left: 0; }
+.marcar { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; cursor: pointer; }
+.marcar input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; padding: 0; accent-color: var(--brand); }
+.marcar small { display: block; }
+
+.importar-resumo { margin: 0 0 12px; font-weight: 700; }
+.importar-linhas { list-style: none; margin: 0 0 16px; padding: 0; max-height: 240px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+.importar-linhas:empty { display: none; }
+.importar-linhas li { padding: 8px 12px; font-size: 15px; overflow-wrap: anywhere; }
+.importar-linhas li + li { border-top: 1px solid var(--line); }
+
+.detalhe { display: flex; gap: 18px; align-items: flex-start; }
+.detalhe img { flex: 0 0 200px; width: 200px; max-height: 280px; object-fit: contain; border-radius: 10px; background: #F4EEE9; cursor: zoom-in; }
+.detalhe dl { flex: 1; min-width: 0; margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 15px; }
+.detalhe dt { color: var(--muted); }
+.detalhe dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.mensagens { list-style: none; margin: 0; padding: 0; }
+.mensagens li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 0; font-size: 15px; }
+.mensagens li + li { border-top: 1px solid var(--line); }
+.mensagens small { display: block; }
+
+@media (max-width: 640px) {
+  .admin .abas { padding-left: 2px; padding-right: 2px; gap: 0; }
+  .admin .abas a { position: relative; padding: 12px 2px; font-size: 13px; }
+  .admin .abas .contador { position: absolute; top: 0; right: 2px; }
+  .acoes { width: 100%; }
+  .acoes .btn { flex: 1; padding: 10px 8px; white-space: nowrap; }
+  .filtros { flex-direction: column; }
+  .envio { flex-direction: column; align-items: stretch; }
+  .linha-clicavel { gap: 10px; }
+  .selo { max-width: 38%; text-align: center; }
+  .detalhe { flex-direction: column; }
+  .detalhe img { flex: none; width: 100%; max-height: 240px; }
+  .detalhe dl { width: 100%; }
+}
+@media (max-width: 385px) { .admin .abas a { font-size: 12px; } }
