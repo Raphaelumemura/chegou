@@ -27,6 +27,10 @@ global.fetch = async (url, opts = {}) => {
   const isJson = typeof opts.body === 'string';
   const body = isJson ? JSON.parse(opts.body) : opts.body;
   chamadas.push({ url: String(url), body });
+  // Como a Meta de verdade: language precisa ser objeto com code
+  if (body?.template && !body.template.language?.code) {
+    return new Response(JSON.stringify({ error: { code: 100, message: "JSON schema constraint 'type' template.language" } }), { status: 400 });
+  }
   const resp = String(url).endsWith('/media') ? { id: `MEDIA${++seq}` } : { messages: [{ id: `wamid.${++seq}` }] };
   return new Response(JSON.stringify(resp), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };

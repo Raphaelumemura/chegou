@@ -32,7 +32,7 @@ test('modelo encomenda_recebida: foto no cabeçalho, 6 variáveis na ordem aprov
     mediaId: 'MEDIA1',
   });
   assert.equal(t.name, 'encomenda_recebida');
-  assert.equal(t.language, 'pt_BR');
+  assert.deepEqual(t.language, { code: 'pt_BR' });
   assert.deepEqual(t.components[0], { type: 'header', parameters: [{ type: 'image', image: { id: 'MEDIA1' } }] });
   assert.deepEqual(t.components[1].parameters.map((p) => p.text),
     ['Ana', '402', 'Condomínio Jardim das Flores', 'Mercado Livre', '20/12 às 14:32', 'ENC-4827']);

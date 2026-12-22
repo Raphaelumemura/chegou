@@ -6,7 +6,8 @@
 
 const { dataHora, data, unidade, primeiroNome } = require('../utils/formatters');
 
-const LANG = 'pt_BR';
+// A Graph API exige um objeto aqui; texto puro é recusado (erro 100).
+const LANG = { code: 'pt_BR' };
 
 function body(...values) {
   return { type: 'body', parameters: values.map((v) => ({ type: 'text', text: String(v ?? '').trim() || '-' })) };
