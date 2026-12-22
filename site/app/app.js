@@ -23,6 +23,8 @@
   let fotoFila = null;      // id da foto da fila que está no formulário (null = foto tirada aqui)
   let enviando = false;
   let moradores = [];
+  let moradorId = null;     // para quem é a encomenda; null = só se sabe o apartamento
+  let avisarTodos = false;  // configuração do condomínio: avisa sempre todos do apartamento
   const celular = window.matchMedia('(max-width: 640px), (pointer: coarse)');
 
   function normalizarNumero(v) {
@@ -187,6 +189,8 @@
     const f = $('form-encomenda');
     // Apartamento e bloco andam juntos: se um foi digitado, a leitura não mexe no outro.
     const unidadeDigitada = digitados.has('apartamento') || digitados.has('bloco');
+    if (!unidadeDigitada) moradorId = leitura?.id_morador ?? null;
+    else if (!moradorId && leitura?.id_morador && mesmaUnidade(leitura)) moradorId = leitura.id_morador;
     let preencheu = false;
     for (const campo of CAMPOS_LIDOS) {
       if (digitados.has(campo) || (unidadeDigitada && (campo === 'apartamento' || campo === 'bloco'))) continue;
@@ -197,6 +201,13 @@
     }
     atualizarDestinos();
     return preencheu;
+  }
+
+  /** A unidade digitada é a mesma da leitura? */
+  function mesmaUnidade(m) {
+    const f = $('form-encomenda');
+    const igual = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+    return igual(f.apartamento.value, m.apartamento) && igual(f.bloco.value, m.bloco);
   }
 
   async function lerEtiqueta() {
@@ -226,6 +237,7 @@
     if (ev.target.value) digitados.add(ev.target.name);
     else digitados.delete(ev.target.name);
     ev.target.classList.remove('lido');
+    if (ev.target.name === 'apartamento' || ev.target.name === 'bloco') moradorId = null;
   });
 
   // ---------- Fotos do celular ----------
@@ -319,6 +331,7 @@
 
   async function carregarMoradores() {
     try { ({ moradores } = await api('/moradores')); } catch { /* o apartamento ainda pode ser digitado */ }
+    try { avisarTodos = (await api('/condominio')).condominio.avisar_todos; } catch { /* só muda o texto de quem recebe */ }
   }
 
   let sugeridos = [];
@@ -349,11 +362,12 @@
     $('busca-morador').removeAttribute('aria-activedescendant');
   }
 
-  // O aviso vai para todos do apartamento; o nome escolhido fica como o da etiqueta.
+  // O nome escolhido traz o apartamento, e o aviso vai para o WhatsApp dele.
   function escolherMorador(m) {
     const f = $('form-encomenda');
     f.apartamento.value = m.apartamento;
     f.bloco.value = m.bloco || '';
+    moradorId = m.id_morador;
     if (!f.destinatario.value) f.destinatario.value = m.nome;
     ['apartamento', 'bloco'].forEach((c) => { digitados.add(c); f[c].classList.remove('lido'); });
     if ($('leitura').classList.contains('aviso')) mostrarLeitura('');
@@ -381,7 +395,7 @@
   // Mostra quem vai receber o aviso, para o porteiro conferir o apartamento antes de enviar.
   let destinosTimer;
   let destinosSeq = 0;
-  function atualizarDestinos() {
+  function atualizarDestinos(espera = 350) {
     clearTimeout(destinosTimer);
     destinosTimer = setTimeout(async () => {
       const apto = $('apartamento').value.trim();
@@ -395,9 +409,17 @@
         if (seq !== destinosSeq) return;
         const daUnidade = doApto.filter((m) => (m.bloco || '').toLowerCase() === bloco.toLowerCase());
         const recebem = daUnidade.filter((m) => m.optin_status !== 'RECUSADO');
-        out.classList.toggle('aviso', recebem.length === 0);
-        if (recebem.length) {
-          out.textContent = `Vai avisar no WhatsApp: ${recebem.map((m) => m.nome.split(' ')[0]).join(', ')}.`;
+        const dono = avisarTodos ? null : daUnidade.find((m) => m.id_morador === moradorId);
+        out.classList.toggle('aviso', dono ? dono.optin_status === 'RECUSADO' : recebem.length === 0);
+        if (dono) {
+          out.textContent = dono.optin_status === 'RECUSADO'
+            ? `${dono.nome} pediu para não receber avisos. A encomenda fica registrada, mas ninguém é avisado.`
+            : `Vai avisar no WhatsApp só ${dono.nome}.`;
+        } else if (recebem.length) {
+          const nomes = recebem.map((m) => m.nome.split(' ')[0]).join(', ');
+          out.textContent = recebem.length > 1 && !avisarTodos
+            ? `Para quem é? Sem escolher, o aviso vai para todos do apartamento: ${nomes}.`
+            : `Vai avisar no WhatsApp: ${nomes}.`;
         } else if (daUnidade.length) {
           out.textContent = 'Os moradores desse apartamento pediram para não receber avisos. A encomenda fica registrada mesmo assim.';
         } else {
@@ -406,14 +428,24 @@
             ? `Esse apartamento existe nos blocos ${outrosBlocos.join(', ')}. Informe o bloco.`
             : 'Nenhum morador cadastrado nesse apartamento. A encomenda fica registrada, mas ninguém recebe aviso.';
         }
+        if (daUnidade.length > 1 && !avisarTodos) out.append(opcoesDeMorador(daUnidade, dono));
         out.hidden = false;
       } catch {
         if (seq === destinosSeq) out.hidden = true;
       }
-    }, 350);
+    }, espera);
   }
-  $('apartamento').addEventListener('input', atualizarDestinos);
-  $('bloco').addEventListener('input', atualizarDestinos);
+  /** Botões com os moradores da unidade, para dizer de quem é a encomenda. */
+  function opcoesDeMorador(daUnidade, dono) {
+    const opcao = (texto, id) => el('button', {
+      type: 'button', 'aria-pressed': String((dono?.id_morador ?? null) === id), text: texto,
+      onclick: () => { moradorId = id; atualizarDestinos(0); },
+    });
+    return el('div', { class: 'destinos-opcoes', role: 'group', 'aria-label': 'Para quem é a encomenda' },
+      ...daUnidade.map((m) => opcao(m.nome, m.id_morador)), opcao('Todos do apartamento', null));
+  }
+  $('apartamento').addEventListener('input', () => atualizarDestinos());
+  $('bloco').addEventListener('input', () => atualizarDestinos());
 
   function limparFormulario() {
     const f = $('form-encomenda');
@@ -443,6 +475,7 @@
       if (campo === 'bloco') v = blocoCadastrado(f.apartamento.value.trim(), v);
       if (v) form.append(campo, v);
     }
+    if (moradorId) form.append('id_morador', String(moradorId));
     const btn = $('btn-registrar');
     enviando = true;
     btn.disabled = true;

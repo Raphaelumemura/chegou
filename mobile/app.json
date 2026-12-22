@@ -6,7 +6,9 @@
     "orientation": "portrait",
     "icon": "./assets/icone.png",
     "backgroundColor": "#FFFFFF",
-    "platforms": ["android"],
+    "platforms": [
+      "android"
+    ],
     "android": {
       "package": "br.app.k7.chegou",
       "allowBackup": false,
@@ -25,9 +27,29 @@
       ]
     },
     "plugins": [
-      ["expo-splash-screen", { "image": "./assets/abertura.png", "imageWidth": 160, "backgroundColor": "#FFF8F3" }],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/abertura.png",
+          "imageWidth": 160,
+          "backgroundColor": "#FFF8F3"
+        }
+      ],
       "./plugins/camera-android.js"
     ],
-    "owner": "raphaelumemura"
+    "owner": "raphaelumemura",
+    "extra": {
+      "eas": {
+        "projectId": "1bbfe085-c020-4786-a381-5147b6438503"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1bbfe085-c020-4786-a381-5147b6438503",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

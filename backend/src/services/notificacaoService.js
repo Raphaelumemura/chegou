@@ -36,9 +36,12 @@ async function enviar({ id_condominio, morador, id_encomenda, template }) {
   }
 }
 
-/** Morador a avisar: o vinculado à encomenda, ou todos os moradores da unidade que não pediram para parar. */
-async function destinatarios(encomenda) {
-  if (encomenda.id_morador) {
+/**
+ * Quem recebe os avisos da encomenda: só o morador identificado. Sem morador identificado, ou com
+ * `avisar_todos` ligado no condomínio, todos da unidade. Quem pediu para parar nunca recebe.
+ */
+async function destinatarios(encomenda, condominio) {
+  if (encomenda.id_morador && !condominio.avisar_todos) {
     const m = await moradoresRepo.getById(encomenda.id_condominio, encomenda.id_morador);
     return m && m.ativo && m.optin_status !== 'RECUSADO' ? [m] : [];
   }
@@ -60,7 +63,7 @@ async function mediaIdDaFoto(encomenda) {
 
 async function notificarRecebida(encomenda) {
   const condominio = await condominiosRepo.getById(encomenda.id_condominio);
-  const lista = await destinatarios(encomenda);
+  const lista = await destinatarios(encomenda, condominio);
   if (!lista.length) return [];
   // O cabeçalho do modelo exige a imagem: sem foto (ou se o upload falhar), não dá para enviar este modelo.
   const mediaId = await mediaIdDaFoto(encomenda);
@@ -78,7 +81,7 @@ async function notificarRecebida(encomenda) {
 
 async function notificarRetirada(encomenda) {
   const condominio = await condominiosRepo.getById(encomenda.id_condominio);
-  const lista = await destinatarios(encomenda);
+  const lista = await destinatarios(encomenda, condominio);
   const out = [];
   for (const morador of lista) {
     const template = templates.avisoRetirada({ condominio, encomenda });
@@ -89,7 +92,7 @@ async function notificarRetirada(encomenda) {
 
 async function notificarAguardando(encomenda) {
   const condominio = await condominiosRepo.getById(encomenda.id_condominio);
-  const lista = await destinatarios(encomenda);
+  const lista = await destinatarios(encomenda, condominio);
   const out = [];
   for (const morador of lista) {
     const template = templates.avisoAguardando({ condominio, encomenda });

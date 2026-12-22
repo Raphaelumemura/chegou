@@ -8,13 +8,13 @@
     itemAlerta, semCodigo, relatorioEntregas,
   } = window.Chegou;
   const ABAS = ['moradores', 'porteiros', 'encomendas', 'entregas', 'alertas', 'ajustes'];
-  const PAGINA_MORADORES = 100;
+  const PAGINA_UNIDADES = 60;
   const PAGINA_ENCOMENDAS = 50;
   const ATUALIZAR_MS = 60 * 1000;
   const FALHAS_SEGUIDAS_MAX = 3;
 
   let moradores = [];
-  let moradoresVisiveis = PAGINA_MORADORES;
+  let unidadesVisiveis = PAGINA_UNIDADES;
   let porteiros = [];
   let timer = null;
 
@@ -124,6 +124,34 @@
     }
   }
 
+  const ordem = new Intl.Collator('pt-BR', { numeric: true }); // 9 antes de 101
+
+  /** Moradores agrupados por bloco e apartamento, em ordem. */
+  function porUnidade(lista) {
+    const mapa = new Map();
+    for (const m of lista) {
+      const chave = JSON.stringify([m.bloco, m.apartamento]);
+      if (!mapa.has(chave)) mapa.set(chave, { bloco: m.bloco, apartamento: m.apartamento, moradores: [] });
+      mapa.get(chave).moradores.push(m);
+    }
+    return [...mapa.values()].sort((a, b) => ordem.compare(a.bloco || '', b.bloco || '') || ordem.compare(a.apartamento, b.apartamento));
+  }
+
+  function cartaoUnidade(u) {
+    return el('section', { class: 'unidade', 'aria-label': unidade(u) },
+      el('div', { class: 'unidade-topo' },
+        el('h3', { text: `Apto ${u.apartamento}` }),
+        el('button', { type: 'button', class: 'link', 'aria-label': `Adicionar morador no ${unidade(u)}`, text: 'Adicionar morador', onclick: () => abrirMorador(null, u) })),
+      el('ul', {}, ...u.moradores.map((m) => {
+        const s = situacao(m);
+        return el('li', {}, el('button', { type: 'button', class: 'linha-morador', onclick: () => abrirMorador(m) },
+          el('span', { class: 'item-info' },
+            el('span', { class: 'item-nome', text: m.nome }),
+            el('span', { class: 'item-meta', text: telefone(m.whatsapp) })),
+          el('span', { class: `selo ${s.classe}`, text: s.selo })));
+      })));
+  }
+
   function renderMoradores() {
     const termos = semAcento($('moradores-busca').value).split(/\s+/).filter(Boolean);
     const filtro = $('moradores-filtro').value;
@@ -137,27 +165,27 @@
     $('moradores-vazio').hidden = lista.length > 0;
     $('moradores-vazio').textContent = moradores.length
       ? 'Nenhum morador encontrado.' : 'Nenhum morador cadastrado. Cadastre um a um ou importe uma planilha.';
-    $('moradores-mais').hidden = lista.length <= moradoresVisiveis;
-    $('lista-moradores').replaceChildren(...lista.slice(0, moradoresVisiveis).map((m) => {
-      const s = situacao(m);
-      return el('li', {}, el('button', { type: 'button', class: 'linha-clicavel', onclick: () => abrirMorador(m) },
-        el('span', { class: 'item-info' },
-          el('span', { class: 'item-nome', text: m.nome }),
-          el('span', { class: 'item-meta', text: unidade(m) }),
-          el('span', { class: 'item-meta', text: telefone(m.whatsapp) })),
-        el('span', { class: `selo ${s.classe}`, text: s.selo })));
+    const unidades = porUnidade(lista);
+    $('moradores-mais').hidden = unidades.length <= unidadesVisiveis;
+    const temBloco = moradores.some((m) => m.bloco);
+    let blocoAtual;
+    $('lista-moradores').replaceChildren(...unidades.slice(0, unidadesVisiveis).flatMap((u) => {
+      const titulo = temBloco && u.bloco !== blocoAtual;
+      blocoAtual = u.bloco;
+      return [titulo ? el('h2', { class: 'bloco-titulo', text: u.bloco ? `Bloco ${u.bloco}` : 'Sem bloco' }) : null, cartaoUnidade(u)].filter(Boolean);
     }));
     renderEnvio();
   }
 
-  const refiltrarMoradores = () => { moradoresVisiveis = PAGINA_MORADORES; renderMoradores(); };
+  const refiltrarMoradores = () => { unidadesVisiveis = PAGINA_UNIDADES; renderMoradores(); };
   $('moradores-busca').addEventListener('input', refiltrarMoradores);
   $('moradores-filtro').addEventListener('change', refiltrarMoradores);
-  $('moradores-mais').addEventListener('click', () => { moradoresVisiveis += PAGINA_MORADORES; renderMoradores(); });
+  $('moradores-mais').addEventListener('click', () => { unidadesVisiveis += PAGINA_UNIDADES; renderMoradores(); });
 
   let moradorAberto = null; // null = cadastro novo
 
-  function abrirMorador(m) {
+  /** m: morador a editar, ou null para cadastrar. u: unidade já preenchida no cadastro novo. */
+  function abrirMorador(m, u = null) {
     const f = $('form-morador');
     moradorAberto = m;
     f.reset();
@@ -171,6 +199,7 @@
       f.bloco.value = m.bloco || '';
       f.whatsapp.value = telefone(m.whatsapp);
     }
+    if (u) { f.apartamento.value = u.apartamento; f.bloco.value = u.bloco || ''; }
     for (const campo of ['nome', 'apartamento', 'bloco', 'whatsapp']) f[campo].disabled = !ativo;
     f.enviar.checked = true;
     f.querySelector('[type=submit]').hidden = !ativo;
@@ -306,8 +335,15 @@
     }
   }
 
+  function mostrarAjudaImportar(aberta) {
+    $('importar-ajuda').hidden = !aberta;
+    $('btn-ajuda-importar').setAttribute('aria-expanded', String(aberta));
+  }
+  $('btn-ajuda-importar').addEventListener('click', () => mostrarAjudaImportar($('importar-ajuda').hidden));
+
   $('btn-importar').addEventListener('click', () => {
     etapaImportar(false);
+    mostrarAjudaImportar(false);
     mostrarErro($('importar-erro'), '');
     $('dlg-importar').showModal();
   });
@@ -586,6 +622,7 @@
 
   function preencherAjustes(c) {
     formAjustes.nome.value = c.nome;
+    formAjustes.avisar_todos.checked = c.avisar_todos;
     formAjustes.lembrete.checked = c.lembrete_max > 0;
     formAjustes.lembrete_horas.value = c.lembrete_horas;
     formAjustes.lembrete_max.value = c.lembrete_max || 1;
@@ -613,7 +650,7 @@
   formAjustes.addEventListener('submit', (ev) => {
     ev.preventDefault();
     executar(formAjustes.querySelector('[type=submit]'), $('ajustes-erro'), async () => {
-      const json = { nome: formAjustes.nome.value, lembrete_max: 0 };
+      const json = { nome: formAjustes.nome.value, avisar_todos: formAjustes.avisar_todos.checked, lembrete_max: 0 };
       if (formAjustes.lembrete.checked) {
         json.lembrete_horas = Number(formAjustes.lembrete_horas.value);
         json.lembrete_max = Number(formAjustes.lembrete_max.value);

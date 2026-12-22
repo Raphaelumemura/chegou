@@ -4,17 +4,16 @@ App nativo que abre `chegou.k7.app.br/app/` em tela cheia. As telas são as do s
 sem APK novo. Mesma forma de gerar do TradeGO: build na nuvem da Expo (EAS), que também guarda a chave de assinatura.
 No iPhone, o app é a PWA (`/app/#instalar`).
 
-## Primeira vez (no Mac, uma vez só)
-```bash
-cd mobile && npm ci
-npx eas-cli@latest init                                   # cria o projeto "chegou" e grava o projectId no app.json
-npx eas-cli@latest build -p android --profile production  # responda Y para a Expo criar a chave
-```
-Faça o commit do `app.json` com o `projectId`. No GitHub do Chegou, crie o secret `EXPO_TOKEN`.
+## Primeira vez
+O projeto já existe na Expo (`@raphaelumemura/chegou`, `projectId` no `app.json`). A chave de assinatura é criada no primeiro build,
+que por isso é feito no Mac: `cd mobile && npm ci && npx eas-cli@latest build -p android --profile production` (responda Y).
+Para os botões do GitHub funcionarem, crie no repositório o secret `EXPO_TOKEN`.
 
 ## Depois
 GitHub → Actions → **Gerar APK** → Run workflow: `apk` (instalar por link) ou `loja` (arquivo da Google Play).
-O link sai em expo.dev → chegou → Builds. Só é preciso gerar de novo quando a pasta `mobile/` mudar.
+O link sai em expo.dev → chegou → Builds. 
+Mudou só o `App.tsx`? Actions → **Publicar APK (EAS Update)** leva a mudança aos celulares sem reinstalar.
+Mudança nativa (biblioteca, permissão, ícone, `plugins/`): suba o `version` do `app.json` e gere APK novo.
 
 ## Verificação de desenvolvedor do Google
 Desde 30/09/2026, no Brasil, celular com Google só instala normalmente app de desenvolvedor verificado e com o pacote registrado,

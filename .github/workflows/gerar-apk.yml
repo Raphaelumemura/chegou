@@ -4,10 +4,11 @@
 #
 # - apk:  arquivo para instalar por link.   - loja: arquivo .aab para a Google Play.
 # - Leva uns 15 a 20 minutos. O link e o QR code ficam em expo.dev > chegou > Builds.
-# - Só precisa rodar de novo se mudar a pasta mobile/. Mudança nas telas (site/) chega ao app sozinha.
+# - Só precisa rodar de novo se mudar a pasta mobile/. Mudança nas telas (site/) chega ao app sozinha,
+#   e mudança só no App.tsx vai pelo Publicar APK (EAS Update).
 #
 # Secret necessário: EXPO_TOKEN (pode ser o mesmo do TradeGO).
-# A primeira vez é no Mac, porque a Expo pergunta antes de criar o projeto e a chave: ver mobile/README.md.
+# A primeira vez é no Mac, porque a Expo pergunta antes de criar a chave: ver mobile/README.md.
 
 name: Gerar APK
 
@@ -42,7 +43,6 @@ jobs:
           TEM_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
         run: |
           [ "$TEM_TOKEN" = "true" ] || { echo "::error::Falta o secret EXPO_TOKEN. Nada foi gerado."; exit 1; }
-          grep -q '"projectId"' app.json || { echo "::error::Falta criar o projeto na Expo (primeira vez, no Mac: mobile/README.md)."; exit 1; }
 
       - uses: actions/setup-node@v4
         with:
