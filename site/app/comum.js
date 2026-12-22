@@ -117,10 +117,65 @@ window.Chegou = (function () {
     fotosCache.clear();
   }
 
+  // ---------- Entregas ----------
+  const semCodigo = (e) => (e.justificativa_sem_codigo
+    ? el('span', { class: 'sem-codigo', text: `Sem código: ${e.justificativa_sem_codigo}` }) : null);
+
+  /**
+   * Relatório de entregas: liga os filtros da tela (#entregas-form) à lista, com "Mostrar mais".
+   * fixos: parâmetros que valem sempre; item: monta cada linha. Devolve carregar e limpar.
+   */
+  function relatorioEntregas({ fixos = {}, item }) {
+    const PAGINA = 50;
+    const form = $('entregas-form');
+    let seq = 0;
+    let mostradas = 0;
+    let timer;
+
+    async function carregar({ mais = false } = {}) {
+      clearTimeout(timer);
+      const minha = ++seq;
+      const q = new URLSearchParams({ ...fixos, limit: PAGINA, offset: mais ? mostradas : 0 });
+      for (const [campo, valor] of new FormData(form)) if (valor.trim()) q.set(campo, valor.trim());
+      let r;
+      try {
+        r = await api(`/encomendas/entregas?${q}`);
+      } catch (err) {
+        if (err.status !== 401 && minha === seq) toast(err.message);
+        return;
+      }
+      if (minha !== seq) return; // o filtro já mudou
+      mostradas = (mais ? mostradas : 0) + r.entregas.length;
+      const itens = r.entregas.map(item);
+      if (mais) $('lista-entregas').append(...itens);
+      else $('lista-entregas').replaceChildren(...itens);
+      $('entregas-mais').hidden = !r.entregas.length || mostradas >= r.total;
+      $('entregas-resumo').textContent = r.total
+        ? `${r.total} ${r.total === 1 ? 'entrega' : 'entregas'}, ${r.sem_codigo} sem código.` : 'Nenhuma entrega encontrada.';
+    }
+
+    function limpar() {
+      seq++;
+      clearTimeout(timer);
+      form.reset();
+      $('lista-entregas').replaceChildren();
+      $('entregas-resumo').textContent = '';
+      $('entregas-mais').hidden = true;
+    }
+
+    form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(carregar, 300); });
+    form.addEventListener('submit', (ev) => { ev.preventDefault(); carregar(); });
+    $('entregas-mais').addEventListener('click', () => carregar({ mais: true }));
+    return { carregar, limpar };
+  }
+
   // ---------- Alertas ----------
-  /** Cartão de um alerta. aoResolver roda depois do toque em "Marcar como resolvido". */
-  function itemAlerta(e, aoResolver) {
-    const img = el('img', { alt: `Foto da ${e.numero}`, loading: 'lazy' });
+  /**
+   * Cartão de um alerta. aoResolver roda depois do toque em "Marcar como resolvido".
+   * O número é o código de segurança da retirada: só o /admin/ pede mostrarNumero.
+   */
+  function itemAlerta(e, aoResolver, { mostrarNumero = false } = {}) {
+    const img = el('img', { alt: `Foto da encomenda, ${unidade(e)}`, loading: 'lazy' });
     carregarFoto(`/encomendas/${e.id_encomenda}/foto`).then((url) => { if (url) img.src = url; });
     const naoReconhece = e.alerta === 'NAO_RECONHECE';
     const resolver = async (ev) => {
@@ -128,7 +183,7 @@ window.Chegou = (function () {
       btn.disabled = true;
       try {
         await api(`/encomendas/${e.id_encomenda}/alerta/resolver`, { method: 'POST' });
-        toast(`Alerta da ${e.numero} resolvido.`);
+        toast(`Alerta do ${unidade(e)} resolvido.`);
       } catch (err) {
         btn.disabled = false;
         toast(err.message);
@@ -139,17 +194,18 @@ window.Chegou = (function () {
       el('button', { type: 'button', class: 'item-foto', 'aria-label': 'Ampliar foto', onclick: () => ampliar(e.id_encomenda) }, img),
       el('div', { class: 'item-info' },
         el('span', { class: 'alerta', text: naoReconhece ? 'Não reconhece a retirada' : 'Disse que não é dele(a)' }),
-        el('div', { class: 'item-num', text: e.numero }),
+        mostrarNumero ? el('div', { class: 'item-num', text: e.numero }) : null,
         el('div', { class: 'item-apto', text: unidade(e) }),
         el('div', { class: 'item-meta', text: `Respondeu ${quando(e.alerta_em)}` }),
         el('div', { class: 'item-meta', text: naoReconhece
           ? `Retirada por ${e.retirado_por || 'não informado'}, ${quando(e.retirada_em)}. Confira com urgência para quem foi entregue.`
           : 'Confira o apartamento e o nome na etiqueta.' }),
+        naoReconhece ? semCodigo(e) : null,
         el('button', { type: 'button', class: 'btn btn-sec', text: 'Marcar como resolvido', onclick: resolver })));
   }
 
   return {
     $, conta, salvarSessao, api, mostrarErro, toast, unidade, quando, el, semAcento, carregarFoto, ampliar, limparFotos,
-    itemAlerta,
+    itemAlerta, semCodigo, relatorioEntregas,
   };
 })();

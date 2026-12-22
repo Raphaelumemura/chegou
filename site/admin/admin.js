@@ -5,9 +5,9 @@
 
   const {
     $, conta, salvarSessao, api, mostrarErro, toast, unidade, quando, el, semAcento, carregarFoto, ampliar, limparFotos,
-    itemAlerta,
+    itemAlerta, semCodigo, relatorioEntregas,
   } = window.Chegou;
-  const ABAS = ['moradores', 'porteiros', 'encomendas', 'alertas', 'ajustes'];
+  const ABAS = ['moradores', 'porteiros', 'encomendas', 'entregas', 'alertas', 'ajustes'];
   const PAGINA_MORADORES = 100;
   const PAGINA_ENCOMENDAS = 50;
   const ATUALIZAR_MS = 60 * 1000;
@@ -46,7 +46,7 @@
     });
     ({
       moradores: carregarMoradores, porteiros: carregarPorteiros, encomendas: () => carregarEncomendas(),
-      alertas: carregarAlertas, ajustes: carregarAjustes,
+      entregas: abrirEntregas,      alertas: carregarAlertas, ajustes: carregarAjustes,
     })[aba]();
   }
 
@@ -59,6 +59,8 @@
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     document.querySelectorAll('form').forEach((f) => f.reset());
     for (const id of ['lista-moradores', 'lista-porteiros', 'lista-encomendas', 'lista-alertas']) $(id).replaceChildren();
+    entregas.limpar();
+    $('entregas-porteiro').replaceChildren($('entregas-porteiro').options[0]);
     iniciar();
     mostrarErro($('login-erro'), typeof msg === 'string' ? msg : '');
   }
@@ -512,6 +514,7 @@
       ['Chegou', `${quando(e.recebida_em)}${por(e.recebeu_nome)}`],
       ['Retirada', e.retirada_em && `${quando(e.retirada_em)}${por(e.entregou_nome)}`],
       ['Quem retirou', e.retirado_por],
+      ['Sem código', e.justificativa_sem_codigo],
       ['Alerta', alerta && `${alerta} (${quando(e.alerta_em)})`],
       ['Alerta resolvido', e.alerta_resolvido_em && `${quando(e.alerta_resolvido_em)}${por(e.resolveu_nome)}`],
     ];
@@ -535,6 +538,36 @@
     if (url && seq === detalheSeq) { foto.src = url; foto.hidden = false; }
   }
 
+  // ---------- Relatório de entregas ----------
+  const entregas = relatorioEntregas({
+    item(e) {
+      const img = el('img', { alt: '' });
+      carregarFoto(`/encomendas/${e.id_encomenda}/foto`).then((url) => { if (url) img.src = url; });
+      const meta = [e.morador_nome || e.destinatario, e.remetente || e.transportadora].filter(Boolean).join(' · ');
+      return el('li', {}, el('button', { type: 'button', class: 'linha-clicavel', onclick: () => abrirEncomenda(e.id_encomenda) },
+        el('span', { class: 'item-foto' }, img),
+        el('span', { class: 'item-info' },
+          el('span', { class: 'item-nome', text: unidade(e) }),
+          meta ? el('span', { class: 'item-meta', text: meta }) : null,
+          el('span', { class: 'item-meta', text: `Para ${e.retirado_por}, ${quando(e.retirada_em)}` }),
+          el('span', { class: 'item-meta', text: `Porteiro: ${e.entregou_nome || 'não informado'}` }),
+          semCodigo(e))));
+    },
+  });
+
+  async function abrirEntregas() {
+    entregas.carregar();
+    try {
+      const { entregadores } = await api('/encomendas/entregadores');
+      const select = $('entregas-porteiro');
+      const escolhido = select.value;
+      select.replaceChildren(select.options[0], ...entregadores.map((u) => el('option', { value: u.id_usuario, text: u.nome })));
+      select.value = escolhido;
+    } catch (err) {
+      avisar(err);
+    }
+  }
+
   // ---------- Alertas ----------
   async function carregarAlertas() {
     try {
@@ -542,7 +575,7 @@
       $('contador-alertas').textContent = String(alertas.length);
       $('contador-alertas').hidden = !alertas.length;
       $('alertas-vazio').hidden = alertas.length > 0;
-      $('lista-alertas').replaceChildren(...alertas.map((e) => itemAlerta(e, carregarAlertas)));
+      $('lista-alertas').replaceChildren(...alertas.map((e) => itemAlerta(e, carregarAlertas, { mostrarNumero: true })));
     } catch (err) {
       if (abaAtual() === 'alertas') avisar(err);
     }

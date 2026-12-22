@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="stylesheet" href="/app/app.css?v=4">
+<link rel="stylesheet" href="/app/app.css?v=5">
 </head>
 <body>
 
@@ -37,6 +37,7 @@
     <nav class="abas" aria-label="Telas">
       <a href="#registrar" data-aba="registrar">Registrar</a>
       <a href="#portaria" data-aba="portaria">Na portaria <span class="contador" id="contador" hidden></span></a>
+      <a href="#entregues" data-aba="entregues">Entregues</a>
       <a href="#alertas" data-aba="alertas">Alertas <span class="contador contador-alerta" id="contador-alertas" hidden></span></a>
     </nav>
     <div class="topo-usuario">
@@ -121,8 +122,6 @@
     <section class="resultado" id="resultado" hidden>
       <div class="resultado-icone" aria-hidden="true">✓</div>
       <h1>Encomenda registrada</h1>
-      <p class="resultado-rotulo">Número da encomenda</p>
-      <p class="numero-grande" id="resultado-numero"></p>
       <p id="resultado-avisos"></p>
       <button type="button" class="btn btn-grande" id="btn-outra">Registrar outra</button>
     </section>
@@ -132,7 +131,7 @@
   <main id="aba-portaria" class="conteudo" hidden>
     <form id="form-retirada" class="cartao retirada">
       <h1>Entregar encomenda</h1>
-      <p class="ajuda">Peça ao morador o número que chegou no WhatsApp dele.</p>
+      <p class="ajuda">Peça ao morador o número que chegou no WhatsApp dele. Se ele não tiver o número, toque em <b>Entregar</b> na encomenda da lista.</p>
       <div class="linha">
         <label class="col-numero">Número
           <span class="prefixo-campo"><span>ENC-</span><input name="numero" id="retirada-numero" inputmode="numeric" autocomplete="off" maxlength="9" required></span>
@@ -148,10 +147,43 @@
 
     <div class="lista-topo">
       <h2>Aguardando retirada <span id="total-aguardando"></span></h2>
-      <input type="search" id="busca" placeholder="Buscar apto, nome ou número" aria-label="Buscar encomenda">
+      <input type="search" id="busca" placeholder="Buscar apto, nome ou loja" aria-label="Buscar encomenda">
     </div>
     <p class="vazio" id="lista-vazia" hidden>Nenhuma encomenda aguardando retirada.</p>
     <ul class="lista" id="lista"></ul>
+  </main>
+
+  <!-- Relatório: o que este porteiro entregou -->
+  <main id="aba-entregues" class="conteudo" hidden>
+    <h1>Minhas entregas</h1>
+    <p class="ajuda">Encomendas que você entregou com o seu login.</p>
+    <form class="rel-filtros" id="entregas-form" role="search">
+      <input type="search" name="busca" placeholder="Remetente, nome ou rastreio" aria-label="Buscar entrega">
+      <div class="rel-campos">
+        <label>Apartamento
+          <input name="apartamento" autocomplete="off">
+        </label>
+        <label>Bloco
+          <input name="bloco" autocomplete="off">
+        </label>
+        <label>De
+          <input name="de" type="date">
+        </label>
+        <label>Até
+          <input name="ate" type="date">
+        </label>
+        <label>Código
+          <select name="codigo">
+            <option value="">Com e sem</option>
+            <option value="com">Com código</option>
+            <option value="sem">Sem código</option>
+          </select>
+        </label>
+      </div>
+    </form>
+    <p class="rel-resumo" id="entregas-resumo" role="status"></p>
+    <ul class="lista" id="lista-entregas"></ul>
+    <button type="button" class="btn btn-sec mais" id="entregas-mais" hidden>Mostrar mais</button>
   </main>
 
   <!-- Alertas: respostas dos moradores pelos botões do WhatsApp -->
@@ -163,9 +195,38 @@
   </main>
 </div>
 
+<!-- Entregar uma encomenda da lista: com o número do morador ou sem ele, com o motivo -->
+<dialog id="dlg-entrega" aria-labelledby="entrega-titulo">
+  <form id="form-entrega" novalidate>
+    <h2 id="entrega-titulo" tabindex="-1" autofocus></h2>
+    <p class="entrega-dados" id="entrega-dados"></p>
+    <label id="entrega-com">Número que chegou no WhatsApp do morador
+      <span class="prefixo-campo"><span>ENC-</span><input name="numero" inputmode="numeric" autocomplete="off" maxlength="9"></span>
+    </label>
+    <fieldset class="motivos" id="entrega-sem" hidden>
+      <legend>Por que entregar sem o código?</legend>
+      <label><input type="radio" name="motivo" value="Morador está sem o celular"> Morador está sem o celular</label>
+      <label><input type="radio" name="motivo" value="A mensagem não chegou no WhatsApp"> A mensagem não chegou no WhatsApp</label>
+      <label><input type="radio" name="motivo" value="Morador apagou ou não achou a mensagem"> Morador apagou ou não achou a mensagem</label>
+      <label><input type="radio" name="motivo" value="Identidade conferida por documento"> Identidade conferida por documento</label>
+      <label><input type="radio" name="motivo" value="" id="motivo-outro"> Outro motivo</label>
+      <input name="outro" id="motivo-texto" maxlength="200" autocomplete="off" placeholder="Escreva o motivo" aria-label="Outro motivo" hidden>
+    </fieldset>
+    <label>Quem retirou
+      <input name="retirado_por" autocomplete="off">
+    </label>
+    <p class="erro" id="entrega-erro" role="alert" hidden></p>
+    <div class="dlg-botoes">
+      <button type="submit" class="btn" id="btn-entregar"></button>
+      <button type="button" class="btn btn-sec" id="btn-sem-codigo"></button>
+      <button type="button" class="btn btn-sec" id="btn-fechar-entrega">Fechar</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="/app/comum.js?v=4"></script>
-<script src="/app/app.js?v=6"></script>
+<script src="/app/comum.js?v=5"></script>
+<script src="/app/app.js?v=7"></script>
 </body>
 </html>

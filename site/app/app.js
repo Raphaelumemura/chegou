@@ -1,4 +1,5 @@
-// Chegou · app da portaria (login, registrar encomenda com foto, aguardando retirada, baixa e alertas).
+// Chegou · app da portaria (login, registrar encomenda com foto, aguardando retirada, baixa, minhas entregas e alertas).
+// O número da encomenda é o código de segurança do morador: nenhuma tela daqui mostra, nem a API manda ao porteiro.
 // O celular registra tudo sozinho ou só tira a foto, que entra na fila e aparece no computador da portaria.
 // Sem build: JavaScript puro servido como arquivo estático em chegou.k7.app.br/app/.
 // Sessão, API e montagem da tela vêm de comum.js.
@@ -7,7 +8,7 @@
 
   const {
     $, conta, salvarSessao, api, mostrarErro, toast, unidade, quando, el, semAcento, carregarFoto, ampliar, limparFotos,
-    itemAlerta,
+    itemAlerta, semCodigo, relatorioEntregas,
   } = window.Chegou;
   const FOTO_MAX_LADO = 1600;
   const FOTO_QUALIDADE = 0.82;
@@ -51,7 +52,7 @@
 
   function abrirAba() {
     const pedida = location.hash.slice(1);
-    const aba = ['registrar', 'portaria', 'alertas'].includes(pedida) ? pedida : 'registrar';
+    const aba = ['registrar', 'portaria', 'entregues', 'alertas'].includes(pedida) ? pedida : 'registrar';
     document.querySelectorAll('.abas a').forEach((a) => {
       a.classList.toggle('ativa', a.dataset.aba === aba);
       if (a.dataset.aba === aba) a.setAttribute('aria-current', 'page');
@@ -59,6 +60,7 @@
       $(`aba-${a.dataset.aba}`).hidden = a.dataset.aba !== aba;
     });
     if (aba === 'portaria') { limparRetirada(); carregarEncomendas(); }
+    if (aba === 'entregues') entregas.carregar();
     if (aba === 'alertas') carregarAlertas();
     if (aba === 'registrar') { carregarFila(); carregarMoradores(); }
   }
@@ -73,6 +75,8 @@
     $('resultado').hidden = true;
     $('form-encomenda').hidden = false;
     limparRetirada();
+    entregas.limpar();
+    $('dlg-entrega').close();
     for (const id of ['lista', 'lista-alertas', 'fila-lista']) $(id).replaceChildren();
     iniciar();
     if (msg) mostrarErro($('login-erro'), msg);
@@ -467,12 +471,11 @@
   }
 
   function mostrarResultado(encomenda, avisos) {
-    $('resultado-numero').textContent = encomenda.numero;
     const enviados = avisos.filter((a) => a.ok).length;
     const falhas = avisos.length - enviados;
     let txt;
-    if (!avisos.length) txt = `${unidade(encomenda)}. Ninguém foi avisado: não há morador cadastrado para receber.`;
-    else if (!falhas) txt = `${unidade(encomenda)}. Aviso enviado no WhatsApp para ${enviados} ${enviados === 1 ? 'morador' : 'moradores'}.`;
+    if (!avisos.length) txt = `${unidade(encomenda)}. Ninguém foi avisado: não há morador cadastrado para receber. Na retirada, use “Entregar sem código”.`;
+    else if (!falhas) txt = `${unidade(encomenda)}. Aviso enviado no WhatsApp para ${enviados} ${enviados === 1 ? 'morador' : 'moradores'}, com o número para a retirada.`;
     else txt = `${unidade(encomenda)}. ${enviados} aviso(s) enviado(s) e ${falhas} com falha. A encomenda está registrada.`;
     $('resultado-avisos').textContent = txt;
     $('form-encomenda').hidden = true;
@@ -504,13 +507,9 @@
 
   function renderLista() {
     const termo = $('busca').value.trim().toLowerCase();
-    // Pelo número, só com ele completo: a busca não pode ajudar a descobrir o número de uma encomenda.
-    const numero = /^(enc-?)?\d{4,}$/.test(termo) ? normalizarNumero(termo) : '';
-    const filtradas = encomendas.filter((e) => {
-      if (!termo || e.numero === numero) return true;
-      return [e.apartamento, e.bloco, e.morador_nome, e.destinatario, e.remetente, e.codigo_rastreio]
-        .some((v) => v && String(v).toLowerCase().includes(termo));
-    });
+    const filtradas = encomendas.filter((e) => !termo
+      || [e.apartamento, e.bloco, e.morador_nome, e.destinatario, e.remetente, e.codigo_rastreio]
+        .some((v) => v && String(v).toLowerCase().includes(termo)));
     $('total-aguardando').textContent = encomendas.length ? `(${encomendas.length})` : '';
     $('lista-vazia').hidden = encomendas.length > 0;
     $('lista').replaceChildren(...filtradas.map(itemEncomenda));
@@ -530,7 +529,7 @@
       el('div', { class: 'item-meta', text: `Chegou ${quando(e.recebida_em)}` }),
       e.alerta === 'NAO_E_MINHA' && !e.alerta_resolvido_em ? el('span', { class: 'alerta', text: 'Morador avisou: não é minha' }) : null,
     );
-    const btn = el('button', { type: 'button', class: 'btn btn-sec', text: 'Entregar', onclick: prepararRetirada });
+    const btn = el('button', { type: 'button', class: 'btn btn-sec', text: 'Entregar', onclick: () => abrirEntrega(e) });
     return el('li', { class: 'item' }, fotoBtn, info, btn);
   }
 
@@ -540,12 +539,80 @@
     $('retirada-ok').hidden = true;
   }
 
-  /** O número nunca vem preenchido: quem informa é o morador, e é isso que confirma a entrega. */
-  function prepararRetirada() {
+  const confirmacao = (avisos) => ((avisos || []).some((a) => a.ok)
+    ? 'A confirmação foi enviada no WhatsApp.' : 'Nenhum morador recebeu a confirmação no WhatsApp.');
+
+  // ---------- Entregar uma encomenda da lista ----------
+  // O número nunca vem preenchido: quem informa é o morador. Sem ele, a entrega exige o motivo.
+  const formEntrega = $('form-entrega');
+  let entregando = null; // encomenda aberta na janela
+  let semNumero = false;
+
+  function abrirEntrega(e) {
+    entregando = e;
     limparRetirada();
-    $('form-retirada').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('retirada-numero').focus({ preventScroll: true });
+    formEntrega.reset();
+    $('entrega-titulo').textContent = `Entregar: ${unidade(e)}`;
+    $('entrega-dados').textContent = [e.morador_nome || e.destinatario, e.remetente || e.transportadora, `chegou ${quando(e.recebida_em)}`]
+      .filter(Boolean).join(' · ');
+    modoEntrega(false);
+    $('dlg-entrega').showModal();
+    formEntrega.numero.focus();
   }
+
+  function modoEntrega(sem) {
+    semNumero = sem;
+    $('entrega-com').hidden = sem;
+    $('entrega-sem').hidden = !sem;
+    $('btn-entregar').textContent = sem ? 'Confirmar sem código' : 'Confirmar entrega';
+    $('btn-sem-codigo').textContent = sem ? 'Tenho o código' : 'Entregar sem código';
+    mostrarErro($('entrega-erro'), '');
+    mostrarOutroMotivo();
+  }
+
+  function mostrarOutroMotivo() { $('motivo-texto').hidden = !$('motivo-outro').checked; }
+
+  $('btn-sem-codigo').addEventListener('click', () => modoEntrega(!semNumero));
+  $('btn-fechar-entrega').addEventListener('click', () => $('dlg-entrega').close());
+  $('entrega-sem').addEventListener('change', (ev) => {
+    if (ev.target.name !== 'motivo') return;
+    mostrarErro($('entrega-erro'), '');
+    mostrarOutroMotivo();
+    if ($('motivo-outro').checked) $('motivo-texto').focus();
+  });
+
+  formEntrega.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const f = formEntrega;
+    const alvo = entregando;
+    const erro = $('entrega-erro');
+    const quem = f.retirado_por.value.trim();
+    const json = { retirado_por: quem };
+    if (semNumero) {
+      const marcado = f.querySelector('[name=motivo]:checked');
+      if (!marcado) return mostrarErro(erro, 'Escolha o motivo da entrega sem código.');
+      json.sem_codigo = true;
+      json.justificativa = marcado.value || f.outro.value.trim();
+      if (json.justificativa.length < 5) { f.outro.focus(); return mostrarErro(erro, 'Escreva o motivo da entrega sem código.'); }
+    } else {
+      json.numero = normalizarNumero(f.numero.value);
+      if (!json.numero) { f.numero.focus(); return mostrarErro(erro, 'Informe o número da encomenda.'); }
+    }
+    if (!quem) { f.retirado_por.focus(); return mostrarErro(erro, 'Informe quem retirou.'); }
+    mostrarErro(erro, '');
+    const btn = $('btn-entregar');
+    btn.disabled = true;
+    try {
+      const { encomenda, avisos } = await api(`/encomendas/${alvo.id_encomenda}/entrega`, { method: 'POST', json });
+      if (entregando === alvo) $('dlg-entrega').close();
+      toast(`${unidade(encomenda)}: entregue para ${quem}. ${confirmacao(avisos)}`);
+    } catch (err) {
+      mostrarErro(erro, err.message);
+    } finally {
+      btn.disabled = false;
+    }
+    carregarEncomendas();
+  });
 
   $('busca').addEventListener('input', renderLista);
 
@@ -565,17 +632,33 @@
     try {
       const { encomenda, avisos } = await api('/encomendas/retirada', { method: 'POST', json: { numero, retirado_por: quem } });
       f.reset();
-      ok.textContent = `${encomenda.numero} entregue para ${quem} (${unidade(encomenda)}). ${(avisos || []).some((a) => a.ok)
-        ? 'A confirmação foi enviada no WhatsApp.' : 'Nenhum morador recebeu a confirmação no WhatsApp.'}`;
+      ok.textContent = `Encomenda do ${unidade(encomenda)} entregue para ${quem}. ${confirmacao(avisos)}`;
       ok.hidden = false;
       carregarEncomendas();
     } catch (err) {
       mostrarErro(erro, err.status === 404
-        ? `Não há encomenda ${numero} aguardando retirada. Confira o número com o morador.`
+        ? 'Nenhuma encomenda aguardando com esse número. Confira com o morador.'
         : err.message);
     } finally {
       btn.disabled = false;
     }
+  });
+
+  // ---------- Minhas entregas ----------
+  const entregas = relatorioEntregas({
+    fixos: { minhas: 1 }, // o porteiro só vê as dele de qualquer jeito; vale para o admin que entra aqui
+    item(e) {
+      const img = el('img', { alt: `Foto da encomenda, ${unidade(e)}`, loading: 'lazy' });
+      carregarFoto(`/encomendas/${e.id_encomenda}/foto`).then((url) => { if (url) img.src = url; });
+      const meta = [e.morador_nome || e.destinatario, e.remetente || e.transportadora].filter(Boolean).join(' · ');
+      return el('li', { class: 'item' },
+        el('button', { type: 'button', class: 'item-foto', 'aria-label': 'Ampliar foto', onclick: () => ampliar(e.id_encomenda) }, img),
+        el('div', { class: 'item-info' },
+          el('div', { class: 'item-apto', text: unidade(e) }),
+          meta ? el('div', { class: 'item-meta', text: meta }) : null,
+          el('div', { class: 'item-meta', text: `Para ${e.retirado_por}, ${quando(e.retirada_em)}` }),
+          semCodigo(e)));
+    },
   });
 
   // ---------- Alertas ----------

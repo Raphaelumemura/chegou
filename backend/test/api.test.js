@@ -167,12 +167,15 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     assert.equal(rows[0].optin_status, 'ATIVO');
   });
 
+  const comNumero = async (id) => (await api('GET', `/api/encomendas/${id}`, { token: admin })).data.encomenda;
+
   let enc;
   await t.test('porteiro registra encomenda com foto e os moradores do apto recebem o aviso', async () => {
     assert.equal((await api('POST', '/api/encomendas', { token: porteiro, json: { apartamento: '402' } })).status, 400);
     const r = await api('POST', '/api/encomendas', { token: porteiro, form: fotoForm({ apartamento: '402', remetente: 'Mercado Livre' }) });
     assert.equal(r.status, 201, JSON.stringify(r.data));
-    enc = r.data.encomenda;
+    assert.equal(r.data.encomenda.numero, undefined); // só o morador recebe o número
+    enc = await comNumero(r.data.encomenda.id_encomenda);
     assert.match(enc.numero, /^ENC-\d{4}$/);
     assert.equal(r.data.avisos.length, 2);
     assert.ok(r.data.avisos.every((a) => a.ok));
@@ -327,7 +330,7 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     assert.equal(env.length, 2);
     assert.equal(env[0].body.template.components[0].parameters[4].text, 'Carlos Souza');
     assert.equal(env[0].body.template.components[1].parameters[0].payload, `NAO_RECONHECE:${enc.id_encomenda}`);
-    assert.equal((await api('POST', `/api/encomendas/${enc.id_encomenda}/retirada`, { token: porteiro, json: { retirado_por: 'X' } })).status, 409);
+    assert.equal((await api('POST', `/api/encomendas/${enc.id_encomenda}/entrega`, { token: porteiro, json: { numero: enc.numero, retirado_por: 'X' } })).status, 409);
   });
 
   await t.test('"Não reconheço" na retirada vira alerta para a portaria', async () => {
@@ -498,5 +501,88 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     assert.equal(d.encomenda.recebeu_nome, 'Porteiro');
     assert.equal(d.encomenda.entregou_nome, 'Porteiro');
     assert.ok(d.mensagens.some((m) => m.morador_nome === 'Beto'));
+  });
+
+  await t.test('entrega da lista: confere o número daquela encomenda ou exige o motivo', async () => {
+    const registrar = async (campos) => (await api('POST', '/api/encomendas', { token: porteiro, form: fotoForm(campos) })).data.encomenda.id_encomenda;
+    const a = await comNumero(await registrar({ apartamento: '402', bloco: 'B', remetente: 'Farmácia São João' }));
+    const b = await comNumero(await registrar({ apartamento: '77', remetente: 'Amazon' }));
+    const entregar = (id, json, token = porteiro) => api('POST', `/api/encomendas/${id}/entrega`, { token, json: { retirado_por: 'Rui', ...json } });
+
+    assert.equal((await api('POST', `/api/encomendas/${a.id_encomenda}/retirada`, { token: porteiro, json: { retirado_por: 'X' } })).status, 404);
+    assert.equal((await entregar(a.id_encomenda, {})).status, 400);
+    assert.equal((await entregar(a.id_encomenda, { numero: b.numero })).status, 400);
+    assert.equal((await entregar(a.id_encomenda, { justificativa: 'Morador está sem o celular' })).status, 400); // falta o sem_codigo
+    assert.equal((await entregar(a.id_encomenda, { sem_codigo: true })).status, 400);
+    assert.equal((await entregar(a.id_encomenda, { sem_codigo: true, justificativa: '   x ' })).status, 400);
+    assert.equal((await entregar(a.id_encomenda, { sem_codigo: true, justificativa: 'x'.repeat(201) })).status, 400);
+    assert.equal((await entregar(a.id_encomenda, { sem_codigo: true, justificativa: 'Sem o celular' }, outro)).status, 404);
+    assert.equal((await comNumero(a.id_encomenda)).status, 'AGUARDANDO');
+
+    const r = await entregar(a.id_encomenda, { sem_codigo: true, justificativa: 'Morador está sem o celular' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.encomenda.justificativa_sem_codigo, 'Morador está sem o celular');
+    // Com o número, um motivo enviado junto não marca a entrega como sem código
+    const c = await entregar(b.id_encomenda, { numero: b.numero, justificativa: 'Sem o celular' }, admin);
+    assert.equal(c.data.encomenda.justificativa_sem_codigo, null);
+  });
+
+  await t.test('relatório de entregas: porteiro vê só as dele, admin vê todas e filtra', async () => {
+    const rel = async (q = {}, token = admin) => (await api('GET', `/api/encomendas/entregas?${new URLSearchParams(q)}`, { token })).data;
+    const aptos = async (q, token) => (await rel(q, token)).entregas.map((e) => e.apartamento);
+    const { rows: [p] } = await pool.query(`SELECT id_usuario FROM usuarios WHERE email = 'porteiro@a.com'`);
+    const { rows: [s] } = await pool.query(`SELECT id_usuario FROM usuarios WHERE email = 'sindico@a.com'`);
+
+    const todas = await rel();
+    assert.deepEqual([todas.total, todas.sem_codigo], [3, 1]);
+    assert.deepEqual(todas.entregas.map((e) => e.entregou_nome), ['Síndico', 'Porteiro', 'Porteiro']);
+    assert.deepEqual(await aptos({ id_usuario: s.id_usuario }), ['77']);
+    assert.deepEqual(await aptos({ minhas: 1 }), ['77']);
+    assert.deepEqual(await aptos({}, porteiro), ['402', '402']);
+    assert.deepEqual(await aptos({ id_usuario: s.id_usuario }, porteiro), ['402', '402']); // o porteiro não escolhe outro
+    assert.equal((await rel({}, outro)).total, 0);
+
+    assert.deepEqual(await aptos({ busca: 'farmacia SAO' }), ['402']);
+    assert.deepEqual(await aptos({ busca: 'amazon rui' }), ['77']);
+    assert.equal((await rel({ busca: '%' })).total, 0);
+    assert.equal((await rel({ apartamento: '402' })).total, 2);
+    assert.equal((await rel({ apartamento: '402', bloco: 'b' })).total, 1);
+    assert.equal((await rel({ codigo: 'sem' })).total, 1);
+    assert.equal((await rel({ codigo: 'com' })).total, 2);
+    assert.deepEqual([(await rel({ limit: 1 })).total, (await aptos({ limit: 1, offset: 1 }))], [3, ['402']]);
+
+    // O dia é o de Brasília: 21/12 às 23h30 já é 22/12 em UTC
+    await pool.query(`UPDATE encomendas SET retirada_em = '2026-12-22T02:30:00Z' WHERE id_encomenda = $1`, [enc.id_encomenda]);
+    assert.equal((await rel({ de: '2026-12-21', ate: '2026-12-21' })).total, 1);
+    assert.equal((await rel({ de: '2026-12-22', ate: '2026-12-22', busca: 'mercado' })).total, 0);
+    assert.equal((await api('GET', '/api/encomendas/entregas?de=2026-02-31', { token: admin })).status, 400);
+
+    assert.equal((await api('GET', '/api/encomendas/entregadores', { token: porteiro })).status, 403);
+    const { entregadores } = (await api('GET', '/api/encomendas/entregadores', { token: admin })).data;
+    assert.deepEqual(entregadores, [{ id_usuario: p.id_usuario, nome: 'Porteiro' }, { id_usuario: s.id_usuario, nome: 'Síndico' }]);
+  });
+
+  await t.test('o número da encomenda nunca chega ao porteiro', async () => {
+    const nova = (await api('POST', '/api/encomendas', { token: porteiro, form: fotoForm({ apartamento: '402' }) })).data.encomenda;
+    await webhook(botao('5544988887777', `NAO_E_MINHA:${nova.id_encomenda}`));
+    const { numero } = await comNumero(nova.id_encomenda);
+    const ver = async (url, token) => JSON.stringify((await api('GET', url, { token })).data);
+    for (const url of ['/api/encomendas', '/api/encomendas/alertas', '/api/encomendas/entregas', `/api/encomendas/${nova.id_encomenda}`]) {
+      assert.match(await ver(url, admin), /ENC-\d{4}/, url);
+      const doPorteiro = await ver(url, porteiro);
+      assert.match(doPorteiro, /"id_encomenda"/, url);
+      assert.doesNotMatch(doPorteiro, /ENC-\d|"numero"/, url);
+    }
+    // Nem dá para descobrir pela busca
+    const achou = async (url, token) => (await ver(`${url}?busca=${numero}`, token)).includes('"id_encomenda"');
+    assert.equal(await achou('/api/encomendas', admin), true);
+    assert.equal(await achou('/api/encomendas', porteiro), false);
+    assert.equal(await achou('/api/encomendas/entregas', porteiro), false);
+    const resolvido = await api('POST', `/api/encomendas/${nova.id_encomenda}/alerta/resolver`, { token: porteiro });
+    const retirada = await api('POST', '/api/encomendas/retirada', { token: porteiro, json: { numero, retirado_por: 'Beto' } });
+    for (const r of [resolvido, retirada]) {
+      assert.equal(r.status, 200);
+      assert.doesNotMatch(JSON.stringify(r.data), /ENC-\d|"numero"/);
+    }
   });
 });

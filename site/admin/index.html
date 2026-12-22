@@ -9,8 +9,8 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="stylesheet" href="/app/app.css?v=4">
-<link rel="stylesheet" href="/admin/admin.css?v=1">
+<link rel="stylesheet" href="/app/app.css?v=5">
+<link rel="stylesheet" href="/admin/admin.css?v=2">
 </head>
 <body class="admin">
 
@@ -48,6 +48,7 @@
       <a href="#moradores" data-aba="moradores">Moradores</a>
       <a href="#porteiros" data-aba="porteiros">Porteiros</a>
       <a href="#encomendas" data-aba="encomendas">Encomendas</a>
+      <a href="#entregas" data-aba="entregas">Entregas</a>
       <a href="#alertas" data-aba="alertas">Alertas <span class="contador contador-alerta" id="contador-alertas" hidden></span></a>
       <a href="#ajustes" data-aba="ajustes">Ajustes</a>
     </nav>
@@ -112,6 +113,44 @@
     <p class="vazio" id="encomendas-vazio" hidden>Nenhuma encomenda encontrada.</p>
     <ul class="lista" id="lista-encomendas"></ul>
     <button type="button" class="btn btn-sec mais" id="encomendas-mais" hidden>Mostrar mais</button>
+  </main>
+
+  <!-- Relatório de entregas de todos os porteiros -->
+  <main id="aba-entregas" class="conteudo" hidden>
+    <h1>Relatório de entregas</h1>
+    <p class="ajuda">Entregas de todos os porteiros. Toque em uma para ver os detalhes.</p>
+    <form class="rel-filtros" id="entregas-form" role="search">
+      <input type="search" name="busca" placeholder="Remetente, nome ou número" aria-label="Buscar entrega">
+      <div class="rel-campos">
+        <label>Apartamento
+          <input name="apartamento" autocomplete="off">
+        </label>
+        <label>Bloco
+          <input name="bloco" autocomplete="off">
+        </label>
+        <label>De
+          <input name="de" type="date">
+        </label>
+        <label>Até
+          <input name="ate" type="date">
+        </label>
+        <label>Porteiro
+          <select name="id_usuario" id="entregas-porteiro">
+            <option value="">Todos</option>
+          </select>
+        </label>
+        <label>Código
+          <select name="codigo">
+            <option value="">Com e sem</option>
+            <option value="com">Com código</option>
+            <option value="sem">Sem código</option>
+          </select>
+        </label>
+      </div>
+    </form>
+    <p class="rel-resumo" id="entregas-resumo" role="status"></p>
+    <ul class="lista" id="lista-entregas"></ul>
+    <button type="button" class="btn btn-sec mais" id="entregas-mais" hidden>Mostrar mais</button>
   </main>
 
   <!-- Alertas -->
@@ -243,8 +282,8 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="/app/comum.js?v=4"></script>
+<script src="/app/comum.js?v=5"></script>
 <script src="/admin/csv.js?v=1"></script>
-<script src="/admin/admin.js?v=1"></script>
+<script src="/admin/admin.js?v=2"></script>
 </body>
 </html>
