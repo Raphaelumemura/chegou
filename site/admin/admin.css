@@ -33,6 +33,20 @@
 .selo.aviso { background: #FFF4E5; color: #8A4B00; }
 .selo.erro-selo { background: #FDECEC; color: var(--erro); }
 
+/* Moradores por bloco e apartamento */
+.bloco-titulo { margin: 22px 0 10px; }
+.bloco-titulo:first-child { margin-top: 4px; }
+.unidade { margin-bottom: 10px; background: #fff; border: 1px solid var(--line); border-radius: var(--raio); overflow: hidden; }
+.unidade-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; background: #FDF6F0; border-bottom: 1px solid var(--line); }
+.admin .unidade-topo h3 { margin: 0; }
+.unidade-topo .link { font-size: 14px; }
+.unidade ul { list-style: none; margin: 0; padding: 0; }
+.unidade li + li { border-top: 1px solid var(--line); }
+.linha-morador { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.linha-morador:hover { background: var(--bg); }
+.linha-morador:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.linha-morador .item-info > span { display: block; }
+
 .dlg-extras { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .perigo { color: var(--erro); }
 .situacao-texto { margin: -6px 0 16px; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 15px; }
@@ -88,4 +102,7 @@
   .detalhe img { flex: none; width: 100%; max-height: 240px; }
   .detalhe dl { width: 100%; }
 }
-@media (max-width: 385px) { .admin .abas a { font-size: 12px; } }
+@media (max-width: 385px) {
+  .admin .abas { overflow-x: auto; }
+  .admin .abas a { flex: 1 0 auto; font-size: 11px; letter-spacing: -.02em; }
+}

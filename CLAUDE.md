@@ -42,7 +42,9 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 ## Regras
 - Multi-tenant: toda query filtra `id_condominio`, que vem do JWT (nunca de cabeçalho ou corpo).
 - Morador com `optin_status = 'RECUSADO'` não recebe nada. `PENDENTE` recebe (o condomínio cadastrou).
-- Encomenda sem morador vinculado avisa todos os moradores ativos da unidade (apartamento + bloco).
+- Quem recebe os avisos (chegada, lembrete e retirada): só o morador da encomenda (`id_morador`), achado pelo nome na etiqueta ou
+  escolhido pelo porteiro. Sem ele, todos os moradores ativos da unidade (apartamento + bloco). `condominios.avisar_todos` (padrão
+  desligado, em Ajustes) avisa sempre todos da unidade.
 - **O número (ENC-xxxx) é o código de segurança da retirada e nunca chega ao porteiro**, em tela nem em resposta da API: toda encomenda
   sai por `visivel()` (encomendasController), que tira o `numero` se o usuário não for admin, e a busca do porteiro não procura por ele.
   O /app/ não mostra o número nem para o admin. Na retirada, o campo abre sempre vazio.

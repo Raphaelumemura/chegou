@@ -74,15 +74,15 @@ test('ações das respostas do morador', () => {
 test('etiqueta: acha a unidade no cadastro e avisa quando há dúvida', () => {
   const { casarMorador } = require('../src/utils/casarMorador');
   const moradores = [
-    { nome: 'Raphael Issamu Umemura', apartamento: '101', bloco: null },
-    { nome: 'Ana Souza', apartamento: '402', bloco: 'A' },
-    { nome: 'João da Silva Lima', apartamento: '402', bloco: 'B' },
+    { id_morador: 1, nome: 'Raphael Issamu Umemura', apartamento: '101', bloco: null },
+    { id_morador: 2, nome: 'Ana Souza', apartamento: '402', bloco: 'A' },
+    { id_morador: 3, nome: 'João da Silva Lima', apartamento: '402', bloco: 'B' },
   ];
   const casar = (destinatario, apartamento = '', bloco = '') => casarMorador(moradores, { destinatario, apartamento, bloco });
-  assert.deepEqual(casar('Raphael Umemura', 'Apto 101'), { apartamento: '101', bloco: '', aviso: null });
-  assert.deepEqual(casar('Maria', '0101'), { apartamento: '101', bloco: '', aviso: null }); // parente ou visita: vale o apto
-  assert.deepEqual(casar('Outra Pessoa', '402', 'Bloco b'), { apartamento: '402', bloco: 'B', aviso: null });
-  assert.deepEqual(casar('JOAO LIMA', '402'), { apartamento: '402', bloco: 'B', aviso: null }); // o nome decide o bloco
+  assert.deepEqual(casar('Raphael Umemura', 'Apto 101'), { apartamento: '101', bloco: '', id_morador: 1, aviso: null });
+  assert.deepEqual(casar('Maria', '0101'), { apartamento: '101', bloco: '', id_morador: null, aviso: null }); // parente ou visita: vale o apto
+  assert.deepEqual(casar('Outra Pessoa', '402', 'Bloco b'), { apartamento: '402', bloco: 'B', id_morador: null, aviso: null });
+  assert.deepEqual(casar('JOAO LIMA', '402'), { apartamento: '402', bloco: 'B', id_morador: 3, aviso: null }); // o nome decide o bloco
   assert.match(casar('Outra Pessoa', '402').aviso, /mais de um bloco/);
   assert.match(casar('Ana Souza', '101').aviso, /cadastrado no apto 402, bloco A/);
   assert.equal(casar('Ana Souza', '101').apartamento, '101');
@@ -90,6 +90,25 @@ test('etiqueta: acha a unidade no cadastro e avisa quando há dúvida', () => {
   assert.match(casar('Ana Souza').aviso, /não mostra o apartamento/);
   assert.equal(casar('Ana').apartamento, ''); // só o primeiro nome não basta
   assert.equal(casar('Fulano de Tal', '999').apartamento, '999');
+  assert.equal(casar('Ana Souza').id_morador, 2); // só o nome na etiqueta: acha a pessoa e o apartamento
+  assert.equal(casar('Ana', '402', 'A').id_morador, 2);
+  assert.equal(casar('Ana Souza', '101').id_morador, null); // apartamento e nome não combinam: o porteiro decide
+
+  const familia = [
+    { id_morador: 1, nome: 'José Silva', apartamento: '7', bloco: null },
+    { id_morador: 2, nome: 'José Silva Filho', apartamento: '7', bloco: null },
+    { id_morador: 3, nome: 'Bia', apartamento: '7', bloco: null },
+    { id_morador: 4, nome: 'José Silva', apartamento: '8', bloco: null },
+  ];
+  const na7 = (destinatario) => casarMorador(familia, { destinatario, apartamento: '7', bloco: '' }).id_morador;
+  assert.equal(na7('JOSE SILVA'), 1);
+  assert.equal(na7('José da Silva Filho'), 2);
+  assert.equal(na7('José'), null);
+  assert.equal(na7('Bia Ramos'), 3);
+  assert.equal(na7(''), null);
+  const doisAptos = casarMorador(familia, { destinatario: 'José Silva', apartamento: '', bloco: '' });
+  assert.equal(doisAptos.id_morador, null);
+  assert.match(doisAptos.aviso, /mais de um morador com esse nome/);
 });
 
 test('planilha de moradores: Excel (;, Windows-1252), Google (vírgula, aspas) e erros claros', () => {

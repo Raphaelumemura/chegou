@@ -13,16 +13,17 @@ async function create({ nome, lembrete_horas = 24, lembrete_max = 1 }, db = pool
   return rows[0];
 }
 
-async function updateConfig(idCondominio, { nome, lembrete_horas, lembrete_max }, db = pool) {
+async function updateConfig(idCondominio, { nome, lembrete_horas, lembrete_max, avisar_todos }, db = pool) {
   const { rows } = await db.query(
     `UPDATE condominios
         SET nome = COALESCE($2, nome),
             lembrete_horas = COALESCE($3, lembrete_horas),
             lembrete_max = COALESCE($4, lembrete_max),
+            avisar_todos = COALESCE($5, avisar_todos),
             updated_at = NOW()
       WHERE id_condominio = $1
       RETURNING *`,
-    [idCondominio, nome ?? null, lembrete_horas ?? null, lembrete_max ?? null],
+    [idCondominio, nome ?? null, lembrete_horas ?? null, lembrete_max ?? null, avisar_todos ?? null],
   );
   return rows[0] || null;
 }
