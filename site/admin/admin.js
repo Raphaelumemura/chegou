@@ -306,8 +306,15 @@
     }
   }
 
+  function mostrarAjudaImportar(aberta) {
+    $('importar-ajuda').hidden = !aberta;
+    $('btn-ajuda-importar').setAttribute('aria-expanded', String(aberta));
+  }
+  $('btn-ajuda-importar').addEventListener('click', () => mostrarAjudaImportar($('importar-ajuda').hidden));
+
   $('btn-importar').addEventListener('click', () => {
     etapaImportar(false);
+    mostrarAjudaImportar(false);
     mostrarErro($('importar-erro'), '');
     $('dlg-importar').showModal();
   });
