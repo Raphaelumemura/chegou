@@ -4,6 +4,7 @@ const { authMiddleware, somenteAdmin } = require('../middlewares/authMiddleware'
 const auth = require('../controllers/authController');
 const condominio = require('../controllers/condominioController');
 const moradores = require('../controllers/moradoresController');
+const porteiros = require('../controllers/porteirosController');
 const encomendas = require('../controllers/encomendasController');
 const fotos = require('../controllers/fotosController');
 const etiquetas = require('../controllers/etiquetasController');
@@ -36,10 +37,18 @@ router.get('/condominio', condominio.get);
 router.put('/condominio', somenteAdmin, condominio.update);
 
 router.get('/moradores', moradores.list);
+router.get('/admin/moradores', somenteAdmin, moradores.listAdmin);
+router.post('/moradores/importar', somenteAdmin, moradores.importar);
 router.post('/moradores', somenteAdmin, moradores.create);
 router.put('/moradores/:id', somenteAdmin, moradores.update);
 router.delete('/moradores/:id', somenteAdmin, moradores.remove);
 router.post('/moradores/:id/reenviar-cadastro', somenteAdmin, moradores.reenviarCadastro);
+router.post('/moradores/:id/voltar-avisos', somenteAdmin, moradores.voltarAvisos);
+router.post('/moradores/:id/reativar', somenteAdmin, moradores.reativar);
+
+router.get('/porteiros', somenteAdmin, porteiros.list);
+router.post('/porteiros', somenteAdmin, porteiros.create);
+router.put('/porteiros/:id', somenteAdmin, porteiros.update);
 
 router.get('/encomendas', encomendas.list);
 router.post('/encomendas', upload.single('foto'), fotoAteCincoMb, encomendas.create);

@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="stylesheet" href="/app/app.css?v=3">
+<link rel="stylesheet" href="/app/app.css?v=4">
 </head>
 <body>
 
@@ -41,6 +41,7 @@
     </nav>
     <div class="topo-usuario">
       <span id="usuario-nome"></span>
+      <a class="link" id="link-admin" href="/admin/" hidden>Administração</a>
       <button type="button" class="link" id="btn-sair">Sair</button>
     </div>
   </header>
@@ -164,6 +165,7 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="/app/app.js?v=3"></script>
+<script src="/app/comum.js?v=4"></script>
+<script src="/app/app.js?v=4"></script>
 </body>
 </html>

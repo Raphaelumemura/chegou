@@ -370,4 +370,133 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     assert.equal(rows[0].status, 'FALHOU');
     assert.match(rows[0].erro, /132001/);
   });
+
+  const lista = async (token = admin) => (await api('GET', '/api/admin/moradores', { token })).data.moradores;
+
+  await t.test('admin: porteiro e outro condomínio não entram', async () => {
+    for (const [m, u] of [['GET', '/api/admin/moradores'], ['GET', '/api/porteiros'], ['POST', '/api/porteiros'],
+      ['POST', '/api/moradores/importar'], ['POST', `/api/moradores/${ana.id_morador}/voltar-avisos`],
+      ['POST', `/api/moradores/${ana.id_morador}/reativar`]]) {
+      assert.equal((await api(m, u, { token: porteiro })).status, 403, u);
+    }
+    assert.equal((await lista(outro)).length, 0);
+    assert.equal((await api('PUT', `/api/moradores/${beto.id_morador}`, { token: outro, json: { nome: 'X' } })).status, 404);
+    assert.equal((await api('POST', `/api/moradores/${ana.id_morador}/voltar-avisos`, { token: outro })).status, 404);
+  });
+
+  await t.test('morador: não duplica, segue a escrita da unidade e a troca de número zera a confirmação', async () => {
+    const novo = (json) => api('POST', '/api/moradores', { token: admin, json: { enviar_boas_vindas: false, ...json } });
+    assert.equal((await novo({ nome: 'Beto', whatsapp: '(44) 98888-7777', apartamento: 'Apto 402' })).status, 409);
+    const a = (await novo({ nome: 'Davi', whatsapp: '44966660001', apartamento: '12', bloco: 'B' })).data.morador;
+    const b = (await novo({ nome: 'Eva', whatsapp: '44966660002', apartamento: 'ap12', bloco: 'Bloco b' })).data.morador;
+    assert.deepEqual([b.apartamento, b.bloco], ['12', 'B']);
+    const dois = await Promise.all([1, 2].map(() => novo({ nome: 'Gil', whatsapp: '44966660009', apartamento: '9' })));
+    assert.deepEqual(dois.map((r) => r.status).sort(), [201, 409]);
+
+    await pool.query(`UPDATE moradores SET optin_status = 'ATIVO' WHERE id_morador = $1`, [a.id_morador]);
+    const put = (json) => api('PUT', `/api/moradores/${a.id_morador}`, { token: admin, json });
+    assert.equal((await put({ nome: 'Davi Lima' })).data.morador.optin_status, 'ATIVO');
+    assert.equal((await put({ whatsapp: '44966660002' })).status, 409);
+    const antes = enviados('cadastro_morador').length;
+    const r = await put({ whatsapp: '44966660003', enviar_boas_vindas: true });
+    assert.equal(r.data.morador.optin_status, 'PENDENTE');
+    assert.equal(r.data.morador.bloco, 'B');
+    assert.equal(enviados('cadastro_morador').length, antes + 1);
+    // Trocar para o número de quem pediu para parar não fura o pedido
+    const p = await put({ whatsapp: ana.whatsapp, enviar_boas_vindas: true });
+    assert.equal(p.data.morador.optin_status, 'RECUSADO');
+    assert.equal(p.data.boas_vindas.ok, false);
+    assert.equal(enviados('cadastro_morador').length, antes + 1);
+  });
+
+  await t.test('quem parou não volta por recadastro; volta quando a administração religa', async () => {
+    await api('DELETE', `/api/moradores/${ana.id_morador}`, { token: admin });
+    const r = await api('POST', '/api/moradores', { token: admin, json: { nome: 'Ana S.', whatsapp: ana.whatsapp, apartamento: '402' } });
+    assert.equal(r.data.morador.optin_status, 'RECUSADO');
+    assert.equal((await api('POST', `/api/moradores/${ana.id_morador}/reativar`, { token: admin })).status, 409); // já há outro igual
+    await api('DELETE', `/api/moradores/${r.data.morador.id_morador}`, { token: admin });
+    assert.equal((await api('POST', `/api/moradores/${ana.id_morador}/reativar`, { token: admin })).status, 200);
+    const antes = enviados('cadastro_morador').length;
+    const v = await api('POST', `/api/moradores/${ana.id_morador}/voltar-avisos`, { token: admin });
+    assert.equal(v.data.morador.optin_status, 'PENDENTE');
+    assert.equal(enviados('cadastro_morador').length, antes + 1);
+    assert.equal((await api('POST', `/api/moradores/${ana.id_morador}/voltar-avisos`, { token: admin })).status, 404);
+    const todos = await lista();
+    assert.equal(todos.find((x) => x.id_morador === ana.id_morador).cadastro_status, 'ENVIADA');
+    assert.equal(todos.find((x) => x.nome === 'Caio').cadastro_status, 'FALHOU');
+  });
+
+  await t.test('importar planilha: confere sem gravar, grava só os novos e não envia mensagem', async () => {
+    const linhas = [
+      { nome: 'Hugo', apartamento: '12', bloco: 'b', whatsapp: '44 95555-0001' },
+      { nome: 'Hugo de novo', apartamento: '12', bloco: 'B', whatsapp: '44955550001' },
+      { nome: 'Beto', apartamento: '402', bloco: '', whatsapp: beto.whatsapp },
+      { nome: 'Sem número', apartamento: '1', whatsapp: '4,49914E+10' }, null,
+    ];
+    const enviar = (json) => api('POST', '/api/moradores/importar', { token: admin, json });
+    const esperado = ['NOVO', 'JA_CADASTRADO', 'JA_CADASTRADO', 'ERRO', 'ERRO'];
+    const antes = (await lista()).length;
+    const mensagens = enviados('cadastro_morador').length;
+    assert.deepEqual((await enviar({ linhas, simular: true })).data.resultado.map((r) => r.situacao), esperado);
+    assert.equal((await lista()).length, antes);
+    const r = await enviar({ linhas });
+    assert.deepEqual(r.data.resultado.map((x) => x.situacao), esperado);
+    assert.equal(r.data.resultado[0].morador.bloco, 'B');
+    assert.equal((await lista()).length, antes + 1);
+    assert.equal(enviados('cadastro_morador').length, mensagens);
+    assert.equal((await enviar({ linhas })).data.resultado[0].situacao, 'JA_CADASTRADO');
+    assert.equal((await enviar({ linhas: [] })).status, 400);
+    assert.equal((await enviar({ linhas: Array(2001).fill({}) })).status, 400);
+  });
+
+  await t.test('porteiros: cadastro, troca de senha derruba a sessão e desativado perde o acesso na hora', async () => {
+    const criar = (json) => api('POST', '/api/porteiros', { token: admin, json });
+    assert.equal((await criar({ nome: 'Zé', email: 'ze@a.com', senha: 'curta' })).status, 400);
+    assert.equal((await criar({ nome: 'Zé', email: 'OUTRO@b.com', senha: 'senha-boa-1' })).status, 409);
+    const r = await criar({ nome: 'Zé', email: 'Ze@A.com', senha: 'senha-boa-1', papel: 'admin' });
+    assert.equal(r.status, 201);
+    assert.equal(r.data.porteiro.papel, 'porteiro');
+    assert.equal(r.data.porteiro.senha_hash, undefined);
+    const id = r.data.porteiro.id_usuario;
+    const entrar = (senha) => api('POST', '/api/auth/login', { json: { email: 'ze@a.com', senha } });
+    const put = (json, token = admin, alvo = id) => api('PUT', `/api/porteiros/${alvo}`, { token, json });
+    const acesso = async (token) => (await api('GET', '/api/encomendas', { token })).status;
+
+    const t1 = (await entrar('senha-boa-1')).data.token;
+    await put({ nome: 'José' });
+    assert.equal(await acesso(t1), 200);
+    assert.equal((await put({ senha: 'senha-nova-2' }, outro)).status, 404);
+    assert.equal((await put({ senha: 'senha-nova-2' })).status, 200);
+    assert.equal(await acesso(t1), 401);
+    const t2 = (await entrar('senha-nova-2')).data.token;
+    assert.equal(await acesso(t2), 200);
+    await put({ ativo: false });
+    assert.equal(await acesso(t2), 401);
+    assert.equal((await entrar('senha-nova-2')).status, 401);
+    assert.equal((await put({ ativo: true })).data.porteiro.ativo, true);
+
+    const { rows: [sindico] } = await pool.query(`SELECT id_usuario FROM usuarios WHERE email = 'sindico@a.com'`);
+    assert.equal((await put({ ativo: false }, admin, sindico.id_usuario)).status, 404); // o admin não se altera por aqui
+    const l = (await api('GET', '/api/porteiros', { token: admin })).data.porteiros;
+    assert.deepEqual(l.map((p) => p.nome).sort(), ['José', 'Porteiro']);
+  });
+
+  await t.test('condomínio desativado perde o acesso', async () => {
+    const mudar = (ativo) => pool.query('UPDATE condominios SET ativo = $2 WHERE id_condominio = $1', [c2.id_condominio, ativo]);
+    await mudar(false);
+    assert.equal((await api('GET', '/api/encomendas', { token: outro })).status, 401);
+    await mudar(true);
+  });
+
+  await t.test('encomendas: busca e detalhe com nomes', async () => {
+    const busca = async (q, token = admin) => (await api('GET', `/api/encomendas?${new URLSearchParams(q)}`, { token })).data.encomendas;
+    assert.deepEqual((await busca({ busca: 'mercado LIVRE' })).map((e) => e.id_encomenda), [enc.id_encomenda]);
+    assert.equal((await busca({ busca: 'mercado livre', status: 'AGUARDANDO' })).length, 0);
+    assert.equal((await busca({ busca: '%' })).length, 0);
+    assert.equal((await busca({ busca: 'mercado' }, outro)).length, 0);
+    const d = (await api('GET', `/api/encomendas/${enc.id_encomenda}`, { token: admin })).data;
+    assert.equal(d.encomenda.recebeu_nome, 'Porteiro');
+    assert.equal(d.encomenda.entregou_nome, 'Porteiro');
+    assert.ok(d.mensagens.some((m) => m.morador_nome === 'Beto'));
+  });
 });

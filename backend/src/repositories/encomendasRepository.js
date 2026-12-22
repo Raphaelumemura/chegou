@@ -1,6 +1,6 @@
 const pool = require('../db/pool');
 
-async function list(idCondominio, { status, apartamento, limit = 100, offset = 0 } = {}, db = pool) {
+async function list(idCondominio, { status, apartamento, busca, limit = 100, offset = 0 } = {}, db = pool) {
   const params = [idCondominio];
   let where = 'e.id_condominio = $1';
   if (status) {
@@ -11,16 +11,36 @@ async function list(idCondominio, { status, apartamento, limit = 100, offset = 0
     params.push(apartamento);
     where += ` AND e.apartamento = $${params.length}`;
   }
+  if (busca) {
+    params.push(busca);
+    where += ` AND strpos(LOWER(CONCAT_WS(' ', e.numero, e.apartamento, e.bloco, m.nome, e.destinatario,
+                  e.remetente, e.transportadora, e.codigo_rastreio, e.retirado_por)), LOWER($${params.length})) > 0`;
+  }
   params.push(Math.min(Number(limit) || 100, 500), Number(offset) || 0);
   const { rows } = await db.query(
     `SELECT e.*, m.nome AS morador_nome
        FROM encomendas e LEFT JOIN moradores m ON m.id_morador = e.id_morador
       WHERE ${where}
-      ORDER BY e.recebida_em DESC
+      ORDER BY e.recebida_em DESC, e.id_encomenda DESC
       LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );
   return rows;
+}
+
+/** Encomenda com os nomes de quem está envolvido (morador, quem recebeu e quem entregou na portaria). */
+async function getDetalhe(idCondominio, idEncomenda, db = pool) {
+  const { rows } = await db.query(
+    `SELECT e.*, m.nome AS morador_nome, r.nome AS recebeu_nome, g.nome AS entregou_nome, a.nome AS resolveu_nome
+       FROM encomendas e
+       LEFT JOIN moradores m ON m.id_morador = e.id_morador
+       LEFT JOIN usuarios r ON r.id_usuario = e.id_usuario_recebeu
+       LEFT JOIN usuarios g ON g.id_usuario = e.id_usuario_entregou
+       LEFT JOIN usuarios a ON a.id_usuario = e.id_usuario_resolveu_alerta
+      WHERE e.id_condominio = $1 AND e.id_encomenda = $2`,
+    [idCondominio, idEncomenda],
+  );
+  return rows[0] || null;
 }
 
 async function getById(idCondominio, idEncomenda, db = pool) {
@@ -130,7 +150,7 @@ async function registrarLembrete(idEncomenda, lembretesEnviadosAntes, db = pool)
 }
 
 module.exports = {
-  list, getById, getByIdGlobal, getAguardandoByNumero, create, marcarRetirada, setAlerta,
+  list, getDetalhe, getById, getByIdGlobal, getAguardandoByNumero, create, marcarRetirada, setAlerta,
   listAlertasAbertos, resolverAlerta,
   listLembretesVencidos, registrarLembrete,
 };

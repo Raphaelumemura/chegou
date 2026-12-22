@@ -45,8 +45,10 @@ async function atualizarStatusPorWamid(wamid, status, erro, db = pool) {
 
 async function listByEncomenda(idCondominio, idEncomenda, db = pool) {
   const { rows } = await db.query(
-    `SELECT id_mensagem, id_morador, direcao, whatsapp, template, status, erro, created_at, updated_at
-       FROM mensagens WHERE id_condominio = $1 AND id_encomenda = $2 ORDER BY created_at`,
+    `SELECT g.id_mensagem, g.id_morador, m.nome AS morador_nome, g.direcao, g.whatsapp, g.template, g.status, g.erro,
+            g.created_at, g.updated_at
+       FROM mensagens g LEFT JOIN moradores m ON m.id_morador = g.id_morador
+      WHERE g.id_condominio = $1 AND g.id_encomenda = $2 ORDER BY g.created_at, g.id_mensagem`,
     [idCondominio, idEncomenda],
   );
   return rows;
