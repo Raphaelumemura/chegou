@@ -1,4 +1,4 @@
-// Chegou · administração do condomínio: moradores (com planilha), porteiros, encomendas, alertas e lembrete.
+// Chegou · administração do condomínio: painel inicial (painel.js), moradores (com planilha), porteiros, encomendas, alertas e lembrete.
 // O condomínio vem sempre do login, no servidor. Sessão, API e montagem da tela vêm de /app/comum.js.
 (function () {
   'use strict';
@@ -7,7 +7,7 @@
     $, conta, salvarSessao, api, mostrarErro, toast, unidade, quando, el, semAcento, carregarFoto, ampliar, limparFotos,
     itemAlerta, semCodigo, relatorioEntregas,
   } = window.Chegou;
-  const ABAS = ['moradores', 'porteiros', 'encomendas', 'entregas', 'alertas', 'ajustes'];
+  const ABAS = ['inicio', 'moradores', 'porteiros', 'encomendas', 'entregas', 'alertas', 'ajustes'];
   const PAGINA_UNIDADES = 60;
   const PAGINA_ENCOMENDAS = 50;
   const ATUALIZAR_MS = 60 * 1000;
@@ -30,13 +30,18 @@
     if (!admin) return;
     abrirAba();
     carregarAlertas();
-    timer = setInterval(() => { if (document.visibilityState === 'visible') carregarAlertas(); }, ATUALIZAR_MS);
+    timer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      carregarAlertas();
+      if (abaAtual() === 'inicio') inicio.atualizar();
+    }, ATUALIZAR_MS);
   }
 
   const abaAtual = () => (ABAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : ABAS[0]);
 
   function abrirAba() {
     const aba = abaAtual();
+    inicio.esconderBalao();
     document.querySelectorAll('.abas a').forEach((a) => {
       const ativa = a.dataset.aba === aba;
       a.classList.toggle('ativa', ativa);
@@ -45,8 +50,8 @@
       $(`aba-${a.dataset.aba}`).hidden = !ativa;
     });
     ({
-      moradores: carregarMoradores, porteiros: carregarPorteiros, encomendas: () => carregarEncomendas(),
-      entregas: abrirEntregas,      alertas: carregarAlertas, ajustes: carregarAjustes,
+      inicio: inicio.carregar, moradores: carregarMoradores, porteiros: carregarPorteiros, encomendas: () => carregarEncomendas(),
+      entregas: abrirEntregas, alertas: carregarAlertas, ajustes: carregarAjustes,
     })[aba]();
   }
 
@@ -60,6 +65,7 @@
     document.querySelectorAll('form').forEach((f) => f.reset());
     for (const id of ['lista-moradores', 'lista-porteiros', 'lista-encomendas', 'lista-alertas']) $(id).replaceChildren();
     entregas.limpar();
+    inicio.limpar();
     $('entregas-porteiro').replaceChildren($('entregas-porteiro').options[0]);
     iniciar();
     mostrarErro($('login-erro'), typeof msg === 'string' ? msg : '');
@@ -88,12 +94,14 @@
       const data = await api('/auth/login', { method: 'POST', json: { email: f.email.value.trim(), senha: f.senha.value } });
       salvarSessao({ token: data.token, usuario: data.usuario });
       f.reset();
+      history.replaceState(null, '', '#inicio'); // a primeira tela depois do login é o painel
       iniciar();
     });
   });
   document.querySelectorAll('[data-sair]').forEach((b) => b.addEventListener('click', () => sair()));
   document.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
-  window.addEventListener('hashchange', () => { if (!$('tela-app').hidden) abrirAba(); });
+  window.addEventListener('hashchange', () => { if (!$('tela-app').hidden) { abrirAba(); window.scrollTo(0, 0); } });
+  $('link-inicio').addEventListener('click', () => { if (abaAtual() === 'inicio') { inicio.carregar(); window.scrollTo(0, 0); } });
 
   // ---------- Moradores ----------
   function telefone(v) {
@@ -665,6 +673,8 @@
       toast('Ajustes salvos.');
     });
   });
+
+  const inicio = window.ChegouPainel({ abrirEncomenda, aoErro: avisar });
 
   conta.aoExpirar = sair;
   iniciar();

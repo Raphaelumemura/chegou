@@ -4,6 +4,7 @@ const { authMiddleware, somenteAdmin } = require('../middlewares/authMiddleware'
 const auth = require('../controllers/authController');
 const condominio = require('../controllers/condominioController');
 const moradores = require('../controllers/moradoresController');
+const resumo = require('../controllers/resumoController');
 const porteiros = require('../controllers/porteirosController');
 const encomendas = require('../controllers/encomendasController');
 const fotos = require('../controllers/fotosController');
@@ -37,6 +38,7 @@ router.get('/condominio', condominio.get);
 router.put('/condominio', somenteAdmin, condominio.update);
 
 router.get('/moradores', moradores.list);
+router.get('/admin/resumo', somenteAdmin, resumo.get);
 router.get('/admin/moradores', somenteAdmin, moradores.listAdmin);
 router.post('/moradores/importar', somenteAdmin, moradores.importar);
 router.post('/moradores', somenteAdmin, moradores.create);

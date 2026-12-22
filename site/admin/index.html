@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/app/app.css?v=7">
-<link rel="stylesheet" href="/admin/admin.css?v=3">
+<link rel="stylesheet" href="/admin/admin.css?v=4">
 </head>
 <body class="admin">
 
@@ -43,8 +43,9 @@
 <!-- Painel -->
 <div id="tela-app" hidden>
   <header class="topo">
-    <img src="/img/chegou-logo.svg" alt="Chegou" class="topo-logo" width="120" height="28">
+    <a href="#inicio" class="topo-inicio" id="link-inicio" aria-label="Chegou: painel inicial"><img src="/img/chegou-logo.svg" alt="" class="topo-logo" width="120" height="28"></a>
     <nav class="abas" aria-label="Telas">
+      <a href="#inicio" data-aba="inicio" class="aba-inicio">Painel</a>
       <a href="#moradores" data-aba="moradores">Moradores</a>
       <a href="#porteiros" data-aba="porteiros">Porteiros</a>
       <a href="#encomendas" data-aba="encomendas">Encomendas</a>
@@ -57,6 +58,98 @@
       <button type="button" class="link" data-sair>Sair</button>
     </div>
   </header>
+
+  <!-- Painel inicial: a logo volta para cá -->
+  <main id="aba-inicio" class="conteudo painel" hidden>
+    <div class="faixa-exemplo" id="painel-exemplo" role="status" hidden>
+      <span><b>Dados de exemplo.</b> Números inventados para demonstração.</span>
+      <button type="button" class="btn btn-sec" id="btn-sair-exemplo">Voltar aos dados reais</button>
+    </div>
+    <div class="painel-topo">
+      <div>
+        <h1 id="painel-condominio"></h1>
+        <p id="painel-saudacao"></p>
+      </div>
+      <div class="periodo" id="painel-periodo" role="group" aria-label="Período">
+        <button type="button" data-dias="7">7 dias</button>
+        <button type="button" data-dias="30">30 dias</button>
+        <button type="button" data-dias="84">12 semanas</button>
+      </div>
+    </div>
+
+    <div id="painel-corpo" hidden>
+      <a class="painel-alerta" id="painel-alerta" href="#alertas" hidden><span aria-hidden="true">!</span><b id="painel-alerta-texto"></b><span class="painel-alerta-ver">Ver alertas</span></a>
+
+      <section class="palco" aria-label="Movimento da portaria">
+        <div class="palco-topo">
+          <div>
+            <p class="palco-numero" id="painel-total"></p>
+            <p class="palco-texto" id="painel-total-texto"></p>
+            <p class="palco-comparacao" id="painel-comparacao"></p>
+          </div>
+          <dl class="palco-agora">
+            <div class="principal"><dt>Na portaria agora</dt><dd id="agora-aguardando"></dd></div>
+            <div><dt>Chegaram hoje</dt><dd id="agora-chegaram"></dd></div>
+            <div><dt>Entregues hoje</dt><dd id="agora-entregues"></dd></div>
+          </dl>
+        </div>
+        <div class="legenda" aria-hidden="true"><span><i class="traco chegaram"></i>Chegaram</span><span><i class="traco entregues"></i>Entregues</span></div>
+        <div id="grafico-movimento"></div>
+        <details class="em-tabela"><summary>Ver em tabela</summary><div class="tabela-rolagem"><table id="tabela-movimento"></table></div></details>
+      </section>
+
+      <div class="destaques">
+        <article class="destaque">
+          <h2>Tempo até a retirada</h2>
+          <p class="destaque-valor" id="d-tempo-valor"></p>
+          <p class="destaque-texto" id="d-tempo-texto"></p>
+        </article>
+        <article class="destaque">
+          <h2>Avisos enviados sozinhos</h2>
+          <p class="destaque-valor" id="d-avisos-valor"></p>
+          <p class="destaque-texto" id="d-avisos-texto"></p>
+        </article>
+        <article class="destaque">
+          <h2>Entregas com código</h2>
+          <p class="destaque-valor" id="d-codigo-valor"></p>
+          <span class="medidor"><i id="d-codigo-medidor"></i></span>
+          <p class="destaque-texto" id="d-codigo-texto"></p>
+        </article>
+        <article class="destaque">
+          <h2>Moradores que recebem avisos</h2>
+          <p class="destaque-valor" id="d-moradores-valor"></p>
+          <span class="medidor"><i id="d-moradores-medidor"></i></span>
+          <p class="destaque-texto" id="d-moradores-texto"></p>
+        </article>
+      </div>
+
+      <div class="quadros">
+        <section class="quadro">
+          <h2>Horário das chegadas</h2>
+          <p class="quadro-texto" id="horas-resumo"></p>
+          <div class="horas" id="grafico-horas" aria-hidden="true"></div>
+          <details class="em-tabela"><summary>Ver em tabela</summary><div class="tabela-rolagem"><table id="tabela-horas"></table></div></details>
+        </section>
+        <section class="quadro">
+          <h2>Esperando há mais tempo</h2>
+          <p class="quadro-texto" id="antigas-resumo"></p>
+          <ul class="antigas" id="lista-antigas"></ul>
+        </section>
+        <section class="quadro">
+          <h2>Avisos no WhatsApp</h2>
+          <p class="quadro-texto" id="avisos-vazio">Nenhum aviso enviado neste período.</p>
+          <ul class="barras" id="lista-avisos"></ul>
+          <p class="quadro-texto" id="avisos-falhas"></p>
+        </section>
+        <section class="quadro">
+          <h2>De onde vêm as encomendas</h2>
+          <p class="quadro-texto" id="origens-vazio">Aparece quando a loja ou a transportadora é registrada.</p>
+          <ul class="barras" id="lista-origens"></ul>
+        </section>
+      </div>
+      <button type="button" class="link centro" id="btn-exemplo">Ver o painel com dados de exemplo</button>
+    </div>
+  </main>
 
   <!-- Moradores -->
   <main id="aba-moradores" class="conteudo" hidden>
@@ -301,10 +394,13 @@
   <div class="dlg-botoes"><button type="button" class="btn btn-sec" data-fechar>Fechar</button></div>
 </dialog>
 
+<div class="balao" id="painel-balao" role="status" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="/app/comum.js?v=5"></script>
 <script src="/admin/csv.js?v=1"></script>
-<script src="/admin/admin.js?v=3"></script>
+<script src="/admin/exemplo.js?v=1"></script>
+<script src="/admin/painel.js?v=1"></script>
+<script src="/admin/admin.js?v=4"></script>
 </body>
 </html>
