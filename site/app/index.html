@@ -9,10 +9,21 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="stylesheet" href="/app/app.css?v=5">
+<link rel="manifest" href="/app/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chegou">
+<link rel="preload" href="/app/fontes/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app/app.css?v=6">
 </head>
 <body>
+
+<!-- Avisos do aplicativo (pwa.js) -->
+<div class="faixa faixa-erro" id="faixa-internet" role="status" hidden>Sem internet. Dá para abrir o app, mas não para registrar nem entregar.</div>
+<div class="faixa" id="faixa-versao" role="status" hidden>
+  <span>Tem uma versão nova do Chegou. Termine o que está fazendo e toque em Atualizar.</span>
+  <button type="button" class="btn" id="btn-atualizar">Atualizar</button>
+</div>
 
 <!-- Login -->
 <main id="tela-login" class="login" hidden>
@@ -27,6 +38,7 @@
     </label>
     <p class="erro" id="login-erro" role="alert" hidden></p>
     <button type="submit" class="btn btn-grande">Entrar</button>
+    <div class="so-celular"><button type="button" class="link centro" id="btn-instalar-login" hidden>Instalar o app neste celular</button></div>
   </form>
 </main>
 
@@ -49,6 +61,16 @@
 
   <!-- Registrar encomenda -->
   <main id="aba-registrar" class="conteudo" hidden>
+    <div class="so-celular">
+      <section class="instalar" id="instalar" aria-label="Instalar o app" hidden>
+        <img src="/img/icone-192.png" alt="" width="44" height="44">
+        <p><b>Instale o Chegou neste celular</b><br>Ele abre direto pelo ícone, em tela cheia.</p>
+        <div class="instalar-botoes">
+          <button type="button" class="btn" id="btn-instalar">Instalar</button>
+          <button type="button" class="btn btn-sec" id="btn-instalar-depois">Agora não</button>
+        </div>
+      </section>
+    </div>
     <form id="form-encomenda" novalidate>
       <h1>Nova encomenda</h1>
 
@@ -224,9 +246,35 @@
   </form>
 </dialog>
 
+<!-- Como instalar: aparece o passo a passo do aparelho; no computador, os dois -->
+<dialog id="dlg-instalar" aria-labelledby="instalar-titulo">
+  <h2 id="instalar-titulo" tabindex="-1" autofocus>Instalar o Chegou no celular</h2>
+  <section class="passos" id="passos-ios">
+    <h3>No iPhone</h3>
+    <ol>
+      <li>Abra <b>chegou.k7.app.br/app</b> no <b>Safari</b>.</li>
+      <li>Toque em <b>Compartilhar</b> <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 15V3m0 0L8 7m4-4 4 4M8 11H5v10h14V11h-3"/></svg>. Se ele não aparecer, toque antes nos três pontinhos <b>•••</b>.</li>
+      <li>Role a lista e toque em <b>Adicionar à Tela de Início</b>. Se não achar, toque em <b>Ver Mais</b>.</li>
+      <li>Se aparecer a opção <b>Abrir como App Web</b>, deixe ligada. Toque em <b>Adicionar</b>.</li>
+    </ol>
+    <p class="passos-nota">Na primeira vez, entre com o e-mail e a senha também no app.</p>
+  </section>
+  <section class="passos" id="passos-android">
+    <h3>No Android</h3>
+    <ol>
+      <li>Abra <b>chegou.k7.app.br/app</b> no <b>Chrome</b>.</li>
+      <li>Toque nos três pontinhos <b>⋮</b>, no alto da tela.</li>
+      <li>Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>.</li>
+      <li>Confirme em <b>Instalar</b>.</li>
+    </ol>
+  </section>
+  <div class="dlg-botoes"><button type="button" class="btn btn-sec" id="btn-fechar-instalar">Fechar</button></div>
+</dialog>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="/app/comum.js?v=5"></script>
+<script src="/app/pwa.js?v=1"></script>
 <script src="/app/app.js?v=7"></script>
 </body>
 </html>
