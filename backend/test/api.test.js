@@ -615,4 +615,49 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     await pool.query(`UPDATE moradores SET optin_status = 'RECUSADO' WHERE id_morador = $1`, [iara.id_morador]);
     assert.deepEqual(avisados(await registrar({ id_morador: iara.id_morador })), []);
   });
+
+  await t.test('painel: números reais do condomínio, só para o admin dele', async () => {
+    const resumo = async (token, dias = 30) => (await api('GET', `/api/admin/resumo?dias=${dias}`, { token }));
+    assert.equal((await resumo(porteiro)).status, 403);
+
+    const { rows: [c3] } = await pool.query(`INSERT INTO condominios (nome) VALUES ('Painel') RETURNING id_condominio AS id`);
+    await userRepo.create({ id_condominio: c3.id, nome: 'P', email: 'painel@c.com', senha_hash: hash, papel: 'admin' });
+    const dono = await login('painel@c.com');
+    const vazio = (await resumo(dono)).data.resumo;
+    assert.equal(vazio.periodo.recebidas, 0);
+    assert.equal(vazio.periodo.minutos_ate_retirada, null);
+    assert.equal(vazio.por_dia.length, 30);
+    assert.deepEqual([vazio.agora.aguardando, vazio.origens, vazio.mais_antigas], [0, [], []]);
+
+    // Meio-dia de Brasília de N dias atrás, com a retirada H horas depois
+    const nova = (atras, horas, extra = {}) => pool.query(
+      `INSERT INTO encomendas (id_condominio, numero, apartamento, remetente, status, recebida_em, retirada_em, justificativa_sem_codigo)
+       SELECT $1, $2, '1', $3, $4, r, r + make_interval(hours => $6::int), $7
+         FROM (SELECT (date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo') - make_interval(days => $5::int) + INTERVAL '12 hours')
+                 AT TIME ZONE 'America/Sao_Paulo' AS r) x`,
+      [c3.id, `ENC-${++seq}`, extra.loja || null, extra.status || (horas === null ? 'AGUARDANDO' : 'RETIRADA'), atras, horas, extra.motivo || null]);
+    await nova(3, 2, { loja: 'Amazon' });
+    await nova(3, 4, { loja: 'amazon ' });
+    await nova(5, 100, { loja: 'Shein', motivo: 'Sem celular' });
+    await nova(6, null);
+    await nova(2, null, { status: 'CANCELADA' });
+    await nova(40, 1);
+    const r = (await resumo(dono)).data.resumo;
+    assert.deepEqual(r.periodo, { recebidas: 4, recebidas_anterior: null, retiradas: 3, com_codigo: 2, minutos_ate_retirada: 240 });
+    assert.deepEqual([r.agora.aguardando, r.agora.paradas], [1, 1]);
+    assert.equal(r.por_dia.at(-4).chegaram, 2);
+    assert.equal(r.por_dia.at(-4).entregues, 2);
+    assert.equal(r.por_dia.reduce((n, d) => n + d.chegaram, 0), 4);
+    assert.deepEqual(r.por_hora, [{ hora: 12, total: 4 }]);
+    assert.deepEqual(r.origens.map((o) => [o.nome.toLowerCase(), o.total]), [['amazon', 2], ['shein', 1]]);
+    assert.equal(r.mais_antigas.length, 1);
+    await nova(70, 1); // já usava antes do período anterior começar: agora dá para comparar
+    assert.equal((await resumo(dono)).data.resumo.periodo.recebidas_anterior, 1);
+    assert.equal((await resumo(dono, 84)).data.resumo.por_dia.length, 84);
+    assert.equal((await resumo(dono, 999)).data.resumo.dias, 30);
+
+    const a = (await resumo(admin)).data.resumo;
+    assert.ok(a.avisos.enviados >= a.avisos.entregues && a.avisos.entregues >= a.avisos.lidos && a.avisos.lidos >= 1);
+    assert.equal((await resumo(outro)).data.resumo.avisos.enviados, 0);
+  });
 });

@@ -11,7 +11,7 @@ site/                     página pública (estática) de chegou.k7.app.br
 site/app/                 app da portaria em /app/ (JS puro, sem build): login, registrar com foto, aguardando, baixa por ENC-xxxx, minhas entregas e alertas
 site/app/comum.js         sessão, API, fotos e cartão de alerta: usado por /app/ e /admin/ (mudou? suba o ?v= nos dois index.html)
 site/app/pwa.js, sw.js   app instalável (PWA): convite e passo a passo (/app/#instalar), aviso de versão nova, abrir sem internet
-site/admin/               administração do condomínio em /admin/: moradores (com CSV), porteiros, encomendas, relatório de entregas, alertas e ajustes
+site/admin/               administração do condomínio em /admin/: painel inicial (painel.js; exemplo.js = dados de demonstração), moradores (com CSV), porteiros, encomendas, relatório de entregas, alertas e ajustes
 mobile/                   app Android (Expo, WebView do /app/), gerado pela EAS como no TradeGO: ver mobile/README.md. No iPhone é a PWA
 backend/src/
   app.js, server.js       Express (porta 3025) + rotina de lembrete
@@ -52,6 +52,8 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 - Entrega de uma encomenda da lista: `POST /api/encomendas/:id/entrega` com o `numero` dela, ou `sem_codigo: true` + `justificativa`
   (5 a 200 letras, gravada em `justificativa_sem_codigo`; vazia = entregue com o número). O morador recebe o aviso_retirada nos dois casos.
 - Relatório: `GET /api/encomendas/entregas`. O porteiro recebe só as entregas do próprio login; o admin, todas (filtro `id_usuario`).
+- Painel do admin: `GET /api/admin/resumo?dias=7|30|84`, só dados reais. Os de exemplo existem apenas no navegador, sempre com a faixa
+  "Dados de exemplo" na tela, e nunca se misturam com os reais.
 - Número ENC-xxxx é único só entre as encomendas `AGUARDANDO` do condomínio.
 - Lembrete: `condominios.lembrete_horas` (padrão 24) e `lembrete_max` (padrão 1, 0 desliga), configurados pelo admin.
 - Foto pelo celular, registro no computador: o celular manda para `fotos_pendentes` (`POST /api/fotos`) e o computador busca a fila a cada 4s;
