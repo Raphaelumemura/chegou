@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Chegou",
+    "slug": "chegou",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icone.png",
+    "backgroundColor": "#FFFFFF",
+    "platforms": ["android"],
+    "android": {
+      "package": "br.app.k7.chegou",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#F26B1D",
+        "foregroundImage": "./assets/icone-frente.png",
+        "monochromeImage": "./assets/icone-mono.png"
+      },
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ]
+    },
+    "plugins": [
+      ["expo-splash-screen", { "image": "./assets/abertura.png", "imageWidth": 160, "backgroundColor": "#FFF8F3" }],
+      "./plugins/camera-android.js"
+    ],
+    "owner": "raphaelumemura"
+  }
+}

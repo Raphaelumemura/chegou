@@ -12,6 +12,7 @@ site/app/                 app da portaria em /app/ (JS puro, sem build): login, 
 site/app/comum.js         sessão, API, fotos e cartão de alerta: usado por /app/ e /admin/ (mudou? suba o ?v= nos dois index.html)
 site/app/pwa.js, sw.js   app instalável (PWA): convite e passo a passo (/app/#instalar), aviso de versão nova, abrir sem internet
 site/admin/               administração do condomínio em /admin/: moradores (com CSV), porteiros, encomendas, relatório de entregas, alertas e ajustes
+mobile/                   app Android (Expo, WebView do /app/), gerado pela EAS como no TradeGO: ver mobile/README.md. No iPhone é a PWA
 backend/src/
   app.js, server.js       Express (porta 3025) + rotina de lembrete
   db/migrate.js           npm run migrate (controla o que já rodou em schema_migrations)

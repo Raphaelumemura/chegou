@@ -14,7 +14,9 @@
   }
 
   // ---------- Instalar ----------
-  const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  // ChegouApp: o APK para Android (mobile/), que abre esta mesma página
+  const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+    || /ChegouApp\//.test(navigator.userAgent);
   // O iPad se apresenta como Mac: a diferença é a tela de toque.
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const android = /Android/.test(navigator.userAgent);
