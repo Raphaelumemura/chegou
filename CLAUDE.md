@@ -43,7 +43,7 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 ## Regras
 - Site público (`site/index.html`, `privacidade.html`): nunca mostrar nome de pessoa, razão social, CNPJ ou endereço (decisão do Raphael, 22/12/2026).
   Só afirmar o que o produto já faz; telas e nomes são de exemplo e ficam identificados assim. `img/compartilhar.jpg` é a prévia do link.
-  Contato de vendas: WhatsApp 554488281320 (bot no Brabo, sem o nono dígito no link) e e-mail. Não é o número dos avisos, que é só da API.
+  Contato de vendas: WhatsApp 554488281320 (bot no Brabo, sem o nono dígito no link; escrito (44) 98828-1320) e e-mail. Não é o número dos avisos, que é só da API.
 - Multi-tenant: toda query filtra `id_condominio`, que vem do JWT (nunca de cabeçalho ou corpo).
 - Morador com `optin_status = 'RECUSADO'` não recebe nada. `PENDENTE` recebe (o condomínio cadastrou).
 - Quem recebe os avisos (chegada, lembrete e retirada): só o morador da encomenda (`id_morador`), achado pelo nome na etiqueta ou
