@@ -55,16 +55,18 @@ function validar(body) {
     nome: texto(body.nome, 120),
     email: texto(body.email, 200).toLowerCase(),
     condominio: texto(body.condominio, 120),
-    cidade: texto(body.cidade, 120) || null,
+    cidade: texto(body.cidade, 120),
     whatsapp: String(body.whatsapp || '').replace(/\D/g, '').slice(0, 15) || null,
     apartamentos: null,
   };
   if (!p.conversa) throw new ErroPedido('Informe a conversa.');
   if (!p.nome) throw new ErroPedido('Falta o nome da pessoa.');
   if (!p.condominio) throw new ErroPedido('Falta o nome do condomínio.');
+  if (!p.cidade) throw new ErroPedido('Falta a cidade. Pergunte antes de pedir de novo.');
   if (!EMAIL.test(p.email)) throw new ErroPedido('E-mail inválido. Peça o e-mail de novo.');
   const n = Number(body.apartamentos);
-  if (Number.isInteger(n) && n > 0 && n <= 100000) p.apartamentos = n;
+  if (!Number.isInteger(n) || n < 1 || n > 100000) throw new ErroPedido('Falta o número de apartamentos. Pergunte antes de pedir de novo.');
+  p.apartamentos = n;
   return p;
 }
 
