@@ -1,9 +1,8 @@
 // Porteiros do condomínio, cadastrados pelo admin. A senha é definida por ele e nunca volta pela API.
 const bcrypt = require('bcryptjs');
 const usuariosRepo = require('../repositories/usuariosRepository');
+const { EMAIL, erroDaSenha } = require('../utils/credenciais');
 
-const SENHA_MIN = 8;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_EM_USO = 'Esse e-mail já está em uso. Use outro.';
 
 async function validar(body, parcial = false) {
@@ -18,9 +17,8 @@ async function validar(body, parcial = false) {
   }
   if (!parcial || body.senha !== undefined) {
     const senha = String(body.senha || '');
-    if (senha.length < SENHA_MIN) return { erro: `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.` };
-    // O bcrypt ignora o que passa de 72 bytes: melhor recusar do que aceitar uma senha cortada.
-    if (Buffer.byteLength(senha) > 72) return { erro: 'Senha longa demais.' };
+    const erro = erroDaSenha(senha);
+    if (erro) return { erro };
     out.senha_hash = await bcrypt.hash(senha, 10);
   }
   if (parcial && body.ativo !== undefined) out.ativo = body.ativo === true;

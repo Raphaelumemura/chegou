@@ -12,6 +12,7 @@ site/app/                 app da portaria em /app/ (JS puro, sem build): login, 
 site/app/comum.js         sessão, API, fotos e cartão de alerta: usado por /app/ e /admin/ (mudou? suba o ?v= nos dois index.html)
 site/app/pwa.js, sw.js   app instalável (PWA): convite e passo a passo (/app/#instalar), aviso de versão nova, abrir sem internet
 site/admin/               administração do condomínio em /admin/: painel inicial (painel.js; exemplo.js = dados de demonstração), moradores (com CSV), porteiros, encomendas, relatório de entregas, alertas e ajustes
+site/aprovar/, site/senha/  aprovar o pedido de teste grátis (link do dono) e criar a senha no primeiro acesso do administrador
 mobile/                   app Android (Expo, WebView do /app/), gerado pela EAS como no TradeGO: ver mobile/README.md. No iPhone é a PWA
 backend/src/
   app.js, server.js       Express (porta 3025) + rotina de lembrete
@@ -24,6 +25,7 @@ backend/src/
   services/notificacaoService.js  envia e registra em `mensagens`
   services/webhookService.js      status (ENVIADA/ENTREGUE/LIDA/FALHOU) e botões dos moradores
   services/etiquetaService.js     lê a etiqueta na foto (Claude, API da Anthropic); utils/casarMorador.js acha a unidade no cadastro
+  services/testeService.js        teste grátis: pedido do bot (Brabo), aprovação, criação da conta e entrega do acesso
   services/lembreteService.js     aviso_aguardando por condomínio
 backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
 ```
@@ -68,10 +70,13 @@ backend/scripts/          criar-condominio, meta-ativar-numero, meta-modelos
   se ela falhar ou passar de 3 s. Mudou CSS ou JS? Suba o `?v=`: é por ele que o app já aberto mostra "Tem uma versão nova". O app nunca
   recarrega sozinho (perderia a foto). O escopo do manifesto é `/`, para o /admin/ abrir dentro do app.
 - Sessão: cada chamada confere no banco se o usuário e o condomínio estão ativos; trocar a senha derruba as sessões abertas.
-- O admin cadastra e altera só porteiros do próprio condomínio (`/api/porteiros`); administradores são criados por `scripts/criar-condominio.js`.
+- O admin cadastra e altera só porteiros do próprio condomínio (`/api/porteiros`); administradores nascem do teste grátis aprovado ou de `scripts/criar-condominio.js`.
 - Recusa vale para o número: recadastrar, importar ou trocar para um número `RECUSADO` no condomínio mantém `RECUSADO`. Só volta pelo
   botão do WhatsApp ou por `POST /api/moradores/:id/voltar-avisos` (a pedido do morador). Trocar o número volta para `PENDENTE`.
 - Importação (`POST /api/moradores/importar`, com `simular`) nunca envia mensagem; a tela envia o cadastro_morador um a um depois.
+- Teste grátis: o bot do Brabo chama `POST /api/testes` (cabeçalho `X-Chegou-Chave` = `TESTES_CHAVE`) e recebe o link `/aprovar/#id.assinatura`, que
+  só o dono recebe. Quem tem o link aprova; abrir a página nunca aprova (a prévia de links também abre). Aprovar cria condomínio + admin e manda
+  pelo Brabo (`BRABO_ACESSO_URL`) o link `/senha/#token` (7 dias, uma vez): senha nunca vai em mensagem. `condominios.teste_ate` (30 dias) só informa: nada é bloqueado no fim.
 - Futuro painel de vários condomínios: papel novo, com rotas próprias. As rotas atuais continuam com o condomínio do token.
 - Logs com prefixo `[LEITURA*]`, `[META_*]`, `[LEMBRETE]`, `[API_ERROR]`.
 

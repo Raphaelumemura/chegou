@@ -23,6 +23,30 @@ function signToken(usuario) {
   );
 }
 
+// O link de criar senha é assinado com outra chave: ele nunca serve como sessão, nem a sessão como link.
+const segredoConvite = () => `${secret()}:criar-senha`;
+
+/** Token do link "Crie sua senha". Criada a senha, a marca muda e o link deixa de valer. */
+function signConvite(usuario) {
+  return jwt.sign(
+    { sub: usuario.id_usuario, cond: usuario.id_condominio, sv: marcaDaSenha(usuario.senha_hash) },
+    segredoConvite(),
+    { expiresIn: '7d' },
+  );
+}
+
+/** Usuário do link, ou null se ele venceu, já foi usado ou a conta foi desativada. */
+async function usuarioDoConvite(token) {
+  let p;
+  try {
+    p = jwt.verify(String(token || ''), segredoConvite());
+  } catch {
+    return null;
+  }
+  const usuario = await usuariosRepo.getAtivo(p.cond, p.sub);
+  return usuario && marcaDaSenha(usuario.senha_hash) === p.sv ? usuario : null;
+}
+
 async function authMiddleware(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
@@ -47,4 +71,4 @@ function somenteAdmin(req, res, next) {
   return next();
 }
 
-module.exports = { authMiddleware, somenteAdmin, signToken };
+module.exports = { authMiddleware, somenteAdmin, signToken, signConvite, usuarioDoConvite };
