@@ -680,6 +680,8 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     assert.equal((await pedir(dados, 'errada')).status, 403);
     assert.equal((await pedir(dados, '')).status, 403);
     assert.equal((await pedir({ ...dados, email: 'sem-arroba' })).status, 400);
+    assert.match((await pedir({ ...dados, cidade: ' ' })).data.error, /cidade/);
+    assert.match((await pedir({ ...dados, apartamentos: 0 })).data.error, /apartamentos/);
     assert.equal((await pedir({ ...dados, email: 'SINDICO@a.com' })).status, 409);
 
     const p1 = await pedir({ ...dados, condominio: 'Condomínio So' });
