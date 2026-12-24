@@ -21,6 +21,12 @@ async function getAtivo(idCondominio, idUsuario, db = pool) {
   return rows[0] || null;
 }
 
+/** O e-mail é único no sistema todo, também entre os desativados. */
+async function emailEmUso(email, db = pool) {
+  const { rowCount } = await db.query('SELECT 1 FROM usuarios WHERE LOWER(email) = LOWER($1)', [email]);
+  return rowCount > 0;
+}
+
 async function listPorteiros(idCondominio, db = pool) {
   const { rows } = await db.query(
     `SELECT ${PUBLICO} FROM usuarios WHERE id_condominio = $1 AND papel = 'porteiro' ORDER BY ativo DESC, nome`,
@@ -39,6 +45,17 @@ async function create({ id_condominio, nome, email, senha_hash, papel }, db = po
   return rows[0];
 }
 
+/** Troca a senha só se ela ainda for a de `senhaAtual`: o link de criar senha vale uma vez, mesmo com dois envios juntos. */
+async function trocarSenha(idCondominio, idUsuario, senhaAtual, senhaNova, db = pool) {
+  const { rows } = await db.query(
+    `UPDATE usuarios SET senha_hash = $4
+      WHERE id_condominio = $1 AND id_usuario = $2 AND senha_hash = $3 AND ativo = TRUE
+      RETURNING *`,
+    [idCondominio, idUsuario, senhaAtual, senhaNova],
+  );
+  return rows[0] || null;
+}
+
 /** Só mexe em porteiro: o administrador não é alterado por aqui. */
 async function updatePorteiro(idCondominio, idUsuario, { nome, email, senha_hash, ativo }, db = pool) {
   const { rows } = await db.query(
@@ -52,4 +69,4 @@ async function updatePorteiro(idCondominio, idUsuario, { nome, email, senha_hash
   return rows[0] || null;
 }
 
-module.exports = { getByEmail, getAtivo, listPorteiros, create, updatePorteiro };
+module.exports = { getByEmail, getAtivo, emailEmUso, listPorteiros, create, trocarSenha, updatePorteiro };

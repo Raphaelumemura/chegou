@@ -17,12 +17,22 @@ process.env.META_PHONE_NUMBER_ID = 'PHONE1';
 process.env.META_WABA_ID = 'WABA1';
 process.env.UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'chegou-up-'));
 process.env.LEMBRETE_ENABLED = 'false';
+process.env.TESTES_CHAVE = 'c'.repeat(40);
+process.env.SITE_URL = 'https://site.teste';
+process.env.BRABO_ACESSO_URL = 'https://brabo.teste/acesso';
 
 // ---- Meta simulada ----
 const chamadas = [];
 let seq = 0;
 const fetchReal = global.fetch;
+const acessos = []; // o que o Chegou pediu para o Brabo entregar
+let braboFora = false;
 global.fetch = async (url, opts = {}) => {
+  if (String(url) === process.env.BRABO_ACESSO_URL) {
+    if (braboFora) return new Response('{}', { status: 502 });
+    acessos.push({ chave: opts.headers['X-Chegou-Chave'], ...JSON.parse(opts.body) });
+    return new Response('{"ok":true}', { status: 200 });
+  }
   if (!String(url).startsWith('https://graph.facebook.com/')) return fetchReal(url, opts);
   const isJson = typeof opts.body === 'string';
   const body = isJson ? JSON.parse(opts.body) : opts.body;
@@ -659,5 +669,71 @@ test('fluxo completo do Chegou', { skip: !temBanco && 'defina DB_* para rodar' }
     const a = (await resumo(admin)).data.resumo;
     assert.ok(a.avisos.enviados >= a.avisos.entregues && a.avisos.entregues >= a.avisos.lidos && a.avisos.lidos >= 1);
     assert.equal((await resumo(outro)).data.resumo.avisos.enviados, 0);
+  });
+
+  await t.test('teste grátis: o pedido só vira conta com a aprovação, e a pessoa cria a própria senha', async () => {
+    const dados = { conversa: 'conv-1', nome: 'Carla  Dias', email: 'Carla@Cond.com', condominio: 'Condomínio Sol', cidade: 'Maringá', apartamentos: 80, whatsapp: '5544999990000' };
+    const pedir = (json, chave = process.env.TESTES_CHAVE) => api('POST', '/api/testes', { json, headers: { 'X-Chegou-Chave': chave } });
+    const pedido = (metodo, acao, codigo) => api(metodo, `/api/testes/pedido${acao}`, { headers: { 'X-Pedido': codigo } });
+    const codigoDe = (r) => r.data.aprovar_url.split('#')[1];
+
+    assert.equal((await pedir(dados, 'errada')).status, 403);
+    assert.equal((await pedir(dados, '')).status, 403);
+    assert.equal((await pedir({ ...dados, email: 'sem-arroba' })).status, 400);
+    assert.equal((await pedir({ ...dados, email: 'SINDICO@a.com' })).status, 409);
+
+    const p1 = await pedir({ ...dados, condominio: 'Condomínio So' });
+    assert.equal(p1.data.novo, true);
+    assert.ok(p1.data.aprovar_url.startsWith('https://site.teste/aprovar/#'));
+    const p2 = await pedir(dados); // corrigiu o nome: mesmo pedido, mesmo link
+    assert.equal(p2.data.novo, false);
+    assert.equal(p2.data.aprovar_url, p1.data.aprovar_url);
+
+    const codigo = codigoDe(p1);
+    const outroPedido = codigoDe(await pedir({ ...dados, conversa: 'conv-2' })); // mesmo e-mail em outra conversa
+    assert.equal((await pedido('GET', '', `${codigo.split('.')[0]}.${outroPedido.split('.')[1]}`)).status, 404);
+    assert.equal((await pedido('POST', '/aprovar', 'lixo')).status, 404);
+    const aberto = await pedido('GET', '', codigo);
+    assert.deepEqual([aberto.data.pedido.status, aberto.data.pedido.condominio, aberto.data.pedido.nome], ['PENDENTE', 'Condomínio Sol', 'Carla Dias']);
+    assert.equal((await pedido('POST', '/reenviar', codigo)).status, 409);
+    assert.equal((await pool.query(`SELECT 1 FROM usuarios WHERE email = 'carla@cond.com'`)).rowCount, 0); // abrir não aprova
+
+    // Dois toques juntos em "Aprovar": uma conta só
+    const toques = await Promise.all([pedido('POST', '/aprovar', codigo), pedido('POST', '/aprovar', codigo)]);
+    assert.deepEqual(toques.map((r) => r.status).sort(), [200, 409]);
+    assert.equal(toques.find((r) => r.status === 200).data.acesso.enviado, true);
+    const { rows: conds } = await pool.query(`SELECT *, teste_ate - NOW() > INTERVAL '29 days' AS dura FROM condominios WHERE nome = 'Condomínio Sol'`);
+    assert.equal(conds.length, 1);
+    assert.equal(conds[0].dura, true);
+    assert.equal(acessos.length, 1);
+    assert.deepEqual([acessos[0].conversa, acessos[0].chave, acessos[0].baloes.length], ['conv-1', process.env.TESTES_CHAVE, 3]);
+    assert.equal((await pedir(dados)).data.ja_aprovado, true);
+
+    // O outro pedido com o mesmo e-mail não aprova, e recusar encerra
+    assert.equal((await pedido('POST', '/aprovar', outroPedido)).status, 409);
+    assert.equal((await pedido('POST', '/recusar', outroPedido)).data.pedido.status, 'RECUSADO');
+    assert.equal((await pedido('POST', '/aprovar', outroPedido)).status, 409);
+
+    // O link do convite só cria a senha: não abre sessão, e a sessão não serve de convite
+    const convite = /senha\/#(\S+)/.exec(acessos[0].baloes[1])[1];
+    const criar = (token, senha) => api('POST', '/api/auth/criar-senha', { json: { token, senha } });
+    assert.equal((await api('GET', '/api/condominio', { token: convite })).status, 401);
+    assert.equal((await criar(admin, 'senha-nova-1')).status, 400);
+    assert.equal((await api('POST', '/api/auth/convite', { json: { token: convite } })).data.condominio, 'Condomínio Sol');
+    assert.equal((await criar(convite, 'curta')).status, 400);
+
+    braboFora = true;
+    const falhou = await pedido('POST', '/reenviar', codigo);
+    braboFora = false;
+    assert.equal(falhou.data.acesso.enviado, false);
+    assert.match(falhou.data.acesso.texto, /senha\/#/);
+
+    const entrou = await criar(convite, 'senha-nova-1');
+    assert.equal(entrou.data.usuario.papel, 'admin');
+    assert.equal((await api('GET', '/api/condominio', { token: entrou.data.token })).data.condominio.nome, 'Condomínio Sol');
+    assert.equal((await criar(convite, 'outra-senha-2')).status, 400); // vale uma vez
+    assert.equal((await api('POST', '/api/auth/convite', { json: { token: convite } })).status, 400);
+    assert.equal((await api('POST', '/api/auth/login', { json: { email: 'carla@cond.com', senha: 'senha-nova-1' } })).status, 200);
+    assert.equal((await pedido('POST', '/reenviar', codigo)).status, 409);
   });
 });

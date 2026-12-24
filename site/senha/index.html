@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181D">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Chegou · Criar senha</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/app/app.css?v=7">
+</head>
+<body>
+<main class="login">
+  <form id="form-senha" class="login-card" novalidate>
+    <img src="/img/chegou-logo.svg" alt="Chegou" class="login-logo" width="190" height="44">
+    <p class="login-sub" id="senha-sub" role="status">Conferindo o link…</p>
+    <div id="senha-campos" hidden>
+      <label>E-mail
+        <input name="email" type="email" autocomplete="username" readonly>
+      </label>
+      <label>Crie uma senha <small>(8 caracteres ou mais)</small>
+        <input name="senha" type="password" autocomplete="new-password" minlength="8" required>
+      </label>
+      <label>Repita a senha
+        <input name="repetir" type="password" autocomplete="new-password" required>
+      </label>
+    </div>
+    <p class="erro" id="senha-erro" role="alert" hidden></p>
+    <button type="submit" class="btn btn-grande" id="btn-senha" hidden>Criar senha e entrar</button>
+    <a class="btn btn-grande" id="link-entrar" href="/admin/" hidden>Ir para o login</a>
+  </form>
+</main>
+<script src="/app/comum.js?v=5"></script>
+<script src="/senha/senha.js?v=1"></script>
+</body>
+</html>

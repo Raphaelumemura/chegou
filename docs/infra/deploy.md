@@ -68,3 +68,12 @@ certbot --nginx -d chegou.k7.app.br
 3. `pm2 restart chegou --update-env`. Cada leitura aparece no log com o prefixo `[LEITURA]`, com o tempo e os tokens usados.
 
 Sem a chave, o app funciona igual e o porteiro preenche à mão.
+
+## 7. Teste grátis pelo bot (Brabo)
+1. Gere uma chave: `openssl rand -hex 32`. Ela vai nos dois `.env`, com o mesmo valor.
+2. `.env` do Chegou: `TESTES_CHAVE=...` (`BRABO_ACESSO_URL` e `SITE_URL`: ver `.env.example`). Depois `npm run migrate` e
+   `pm2 restart chegou --update-env`.
+3. `.env` do Brabo: `CHEGOU_TESTE_CHAVE=...`, `CHEGOU_TESTE_URL=https://chegou.k7.app.br/api/testes` e `CHEGOU_PIPELINE_ID=<id do pipeline Chegou>`.
+4. Publique o Chegou antes do Brabo. Sem a chave, o Chegou recusa os pedidos e o bot do Brabo não mostra a ferramenta.
+
+Os pedidos aparecem no log com `[TESTE_PEDIDO]`, `[TESTE_APROVADO]`, `[TESTE_RECUSADO]` e `[TESTE_ACESSO_ERROR]`.

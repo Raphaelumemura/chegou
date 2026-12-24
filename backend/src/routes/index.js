@@ -9,6 +9,7 @@ const porteiros = require('../controllers/porteirosController');
 const encomendas = require('../controllers/encomendasController');
 const fotos = require('../controllers/fotosController');
 const etiquetas = require('../controllers/etiquetasController');
+const testes = require('../controllers/testesController');
 const webhook = require('../controllers/webhookController');
 
 const upload = multer({
@@ -30,6 +31,15 @@ const router = express.Router();
 router.get('/webhook/meta', webhook.verify);
 router.post('/webhook/meta', webhook.receive);
 router.post('/auth/login', auth.login);
+router.post('/auth/convite', auth.convite);
+router.post('/auth/criar-senha', auth.criarSenha);
+
+// Teste grátis: o Brabo registra (chave combinada) e quem tem o link do pedido decide
+router.post('/testes', testes.somenteBrabo, testes.create);
+router.get('/testes/pedido', testes.comLink, testes.get);
+router.post('/testes/pedido/aprovar', testes.comLink, testes.aprovar);
+router.post('/testes/pedido/recusar', testes.comLink, testes.recusar);
+router.post('/testes/pedido/reenviar', testes.comLink, testes.reenviar);
 
 // Logadas (condomínio vem do token)
 router.use(authMiddleware);
